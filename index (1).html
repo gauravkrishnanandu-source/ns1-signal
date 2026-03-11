@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NS1 Signal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f9f8f5;
+  --border: #e8e5df;
+  --border2: #d8d4cc;
+  --text: #1a1916;
+  --text2: #4a4740;
+  --text3: #8a8680;
+  --accent: #2d5be3;
+  --accent2: #1a3fa8;
+  --green: #16a34a;
+  --red: #dc2626;
+  --amber: #d97706;
+  --purple: #7c3aed;
+  --teal: #0891b2;
+  --lime: #65a30d;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; min-height: 100vh; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+/* ── TOPBAR ── */
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 24px; height: 58px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 10px; padding-right: 20px; border-right: 1px solid var(--border); flex-shrink: 0; }
+.brand-mark { width: 30px; height: 30px; background: var(--accent); clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); flex-shrink: 0; }
+.brand-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -.3px; }
+.brand-text span { color: var(--accent); }
+.brand-sub { font-size: 9px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 1px; }
+.comp-pills { display: flex; gap: 5px; flex: 1; overflow-x: auto; }
+.comp-pills::-webkit-scrollbar { display: none; }
+.cpill { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 11px; border: 1.5px solid var(--border); background: transparent; color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; flex-shrink: 0; }
+.cpill:hover { border-color: var(--border2); color: var(--text2); background: var(--surface2); }
+.cpill.active { border-color: var(--accent); color: var(--accent); background: rgba(45,91,227,.06); }
+.cpill-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.us-badge { font-size: 8px; padding: 1px 5px; border-radius: 3px; background: var(--accent); color: #fff; font-weight: 700; margin-right: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+.akey-wrap { display: flex; align-items: center; gap: 6px; }
+.akey-input { padding: 6px 10px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 6px; color: var(--text2); font-family: 'DM Mono', monospace; font-size: 10px; outline: none; width: 200px; transition: border-color .2s; }
+.akey-input:focus { border-color: var(--accent); }
+.akey-input::placeholder { color: var(--text3); }
+.akey-btn { padding: 6px 14px; background: var(--accent); color: #fff; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 10px; border: none; border-radius: 6px; cursor: pointer; transition: background .15s; }
+.akey-btn:hover { background: var(--accent2); }
+.ai-ready { font-size: 10px; color: var(--green); font-weight: 500; display: none; }
+.live-pill { display: none; align-items: center; gap: 5px; font-size: 9px; letter-spacing: 1px; color: var(--green); }
+.ldot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: blink 1.8s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.2} }
+.ts { font-size: 10px; color: var(--text3); }
+
+/* ── TABS ── */
+.tab-bar { display: flex; align-items: center; gap: 0; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 58px; z-index: 99; }
+.tab-btn { padding: 12px 20px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 11px; color: var(--text3); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all .15s; white-space: nowrap; letter-spacing: .3px; }
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-pane { display: none; flex: 1; flex-direction: column; }
+.tab-pane.active { display: flex; }
+
+/* ── LAYOUT ── */
+.body-grid { display: grid; grid-template-columns: 200px 1fr; flex: 1; min-height: calc(100vh - 104px); }
+.sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: 16px 0; position: sticky; top: 104px; height: calc(100vh - 104px); overflow-y: auto; }
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+.sb-section { padding: 0 12px; margin-bottom: 20px; }
+.sb-label { font-size: 9px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; font-weight: 500; }
+.src-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; cursor: pointer; transition: all .12s; border: 1px solid transparent; margin-bottom: 2px; }
+.src-item:hover { background: var(--surface2); }
+.src-item.active { background: rgba(45,91,227,.06); border-color: rgba(45,91,227,.15); }
+.src-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.src-name { flex: 1; font-size: 11px; color: var(--text3); }
+.src-item.active .src-name { color: var(--accent); }
+.src-cnt { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--surface2); color: var(--text3); min-width: 24px; text-align: center; border: 1px solid var(--border); }
+.src-item.active .src-cnt { background: rgba(45,91,227,.08); color: var(--accent); border-color: rgba(45,91,227,.2); }
+.sent-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: all .12s; border: 1px solid transparent; margin-bottom: 2px; }
+.sent-item:hover { background: var(--surface2); }
+.sent-item.active { background: rgba(45,91,227,.06); border-color: rgba(45,91,227,.15); }
+.sent-icon { font-size: 12px; }
+.sent-name { flex: 1; font-size: 11px; color: var(--text3); }
+.sent-item.active .sent-name { color: var(--text); }
+.sent-bar-wrap { width: 32px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.sent-bar { height: 100%; border-radius: 2px; transition: width .5s ease; }
+.main { overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--bg); }
+.main::-webkit-scrollbar { width: 4px; }
+.main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ── EMPTY ── */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 14px; text-align: center; }
+.empty-ring { width: 72px; height: 72px; border-radius: 50%; border: 2px dashed var(--border2); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.empty-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text2); }
+.empty-sub { font-size: 12px; color: var(--text3); max-width: 300px; line-height: 1.8; }
+
+/* ── AI PANEL ── */
+.ai-panel { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+.ai-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ai-icon { width: 30px; height: 30px; border-radius: 8px; background: rgba(45,91,227,.1); border: 1px solid rgba(45,91,227,.2); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.ai-title-txt { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px; color: var(--text); }
+.ai-badge { font-size: 9px; padding: 2px 8px; border-radius: 4px; background: rgba(45,91,227,.08); color: var(--accent); border: 1px solid rgba(45,91,227,.15); letter-spacing: .5px; margin-left: auto; }
+.ai-clear { font-size: 10px; padding: 3px 10px; border-radius: 5px; background: transparent; border: 1px solid var(--border); color: var(--text3); cursor: pointer; font-family: 'DM Mono', monospace; }
+.ai-clear:hover { border-color: var(--red); color: var(--red); }
+.ai-msgs { display: flex; flex-direction: column; gap: 12px; max-height: 240px; overflow-y: auto; padding-right: 4px; }
+.ai-msgs::-webkit-scrollbar { width: 3px; }
+.ai-msgs::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+.ai-msg { display: flex; flex-direction: column; gap: 4px; }
+.ai-msg-lbl { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 500; }
+.ai-msg.bot .ai-msg-lbl { color: var(--accent); }
+.ai-msg.usr .ai-msg-lbl { color: var(--text3); }
+.ai-msg-bub { font-size: 12px; line-height: 1.8; color: var(--text2); }
+.ai-msg.usr .ai-msg-bub { color: var(--text); }
+.ai-msg.bot .ai-msg-bub strong { color: var(--text); }
+.ai-input-row { display: none; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.ai-sugs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ai-sug { padding: 4px 12px; border-radius: 20px; font-size: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text3); cursor: pointer; font-family: 'DM Mono', monospace; white-space: nowrap; transition: all .12s; }
+.ai-sug:hover { border-color: var(--accent); color: var(--accent); background: rgba(45,91,227,.04); }
+.ai-compose { display: flex; gap: 8px; }
+.ai-txt { flex: 1; padding: 8px 12px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; outline: none; transition: border-color .2s; }
+.ai-txt:focus { border-color: var(--accent); }
+.ai-txt::placeholder { color: var(--text3); }
+.ai-send { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); border: none; color: #fff; font-size: 16px; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+.ai-send:hover { background: var(--accent2); }
+.ai-send:disabled { opacity: .4; cursor: not-allowed; }
+.dots span { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); margin: 0 2px; animation: dp 1.2s ease-in-out infinite; }
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* ── STATS ── */
+.stat-strip { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.stat-cell { background: var(--surface); padding: 14px 16px; }
+.sc-lbl { font-size: 9px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+.sc-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; line-height: 1; }
+.sc-sub { font-size: 9px; color: var(--text3); margin-top: 4px; }
+
+/* ── CHARTS ── */
+.charts-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr 1fr}}
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+.panel-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.panel-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); }
+.panel-tag { font-size: 9px; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+.chart-wrap { position: relative; height: 180px; }
+.gauge-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.gauge-hd { display: flex; justify-content: space-between; align-items: center; }
+.gauge-name { font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+.gauge-dot { width: 6px; height: 6px; border-radius: 50%; }
+.gauge-count { font-size: 10px; color: var(--text); font-weight: 500; }
+.gauge-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.gauge-fill { height: 100%; border-radius: 2px; transition: width .7s ease; }
+
+/* ── KEYWORDS ── */
+.kw-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.kw { padding: 4px 10px; border-radius: 6px; font-size: 10px; background: var(--surface2); border: 1px solid var(--border); color: var(--text3); cursor: default; transition: all .12s; }
+.kw:hover { border-color: var(--accent); color: var(--accent); }
+.kw-n { color: var(--accent); margin-left:4px; font-weight: 500; }
+
+/* ── FEED ── */
+.feed-hd { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.feed-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; color: var(--text); }
+.fsel { padding: 5px 10px; border-radius: 6px; font-size: 11px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); cursor: pointer; font-family: 'DM Mono', monospace; outline: none; }
+.rlist { display: flex; flex-direction: column; gap: 8px; }
+.rcard { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: 36px 1fr; gap: 12px; transition: all .15s; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+.rcard::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px; border-radius: 10px 0 0 10px; }
+.rcard.positive::before { background: var(--green); }
+.rcard.negative::before { background: var(--red); }
+.rcard.neutral::before { background: var(--amber); }
+.rcard:hover { border-color: var(--border2); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.src-badge { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; font-family: 'Syne', sans-serif; flex-shrink: 0; }
+.rmeta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+.rauthor { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); }
+.rsrc-tag { font-size: 9px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.rtime { font-size: 10px; color: var(--text3); margin-left: auto; }
+.spill { font-size: 9px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+.spill.positive { background: rgba(22,163,74,.08); color: var(--green); }
+.spill.negative { background: rgba(220,38,38,.08); color: var(--red); }
+.spill.neutral { background: rgba(217,119,6,.08); color: var(--amber); }
+.rtitle { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+.rbody { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.rbody .hl { color: var(--accent); font-weight: 500; }
+.rfoot { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.rstat { font-size: 10px; color: var(--text3); }
+.rlink { font-size: 10px; color: var(--accent); text-decoration: none; margin-left: auto; }
+.rlink:hover { text-decoration: underline; }
+.load-more { width: 100%; padding: 12px; background: var(--surface); border: 1.5px dashed var(--border2); color: var(--text3); border-radius: 10px; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 11px; margin-top: 4px; transition: all .15s; }
+.load-more:hover { border-color: var(--accent); color: var(--accent); background: rgba(45,91,227,.03); }
+.warn { padding: 12px 16px; border-radius: 8px; font-size: 11px; background: rgba(217,119,6,.06); border: 1px solid rgba(217,119,6,.2); color: var(--amber); line-height: 1.7; }
+.err-banner { padding: 12px 16px; border-radius: 8px; font-size: 11px; background: rgba(220,38,38,.05); border: 1px solid rgba(220,38,38,.2); color: var(--red); line-height: 1.7; }
+
+/* ── LOADER ── */
+.loader-overlay { position: fixed; inset: 0; background: rgba(245,244,240,.9); display: flex; align-items: center; justify-content: center; z-index: 200; backdrop-filter: blur(8px); }
+.loader-overlay.hidden { display: none; }
+.loader-inner { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px 40px; display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 320px; box-shadow: var(--shadow-md); }
+.spin-wrap { position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+.spin-ring { position: absolute; inset: 0; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
+.spin-mark { width: 18px; height: 18px; background: var(--accent); clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); }
+.l-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px; color: var(--text); }
+.l-sub { font-size: 10px; color: var(--text3); }
+.lsteps { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 4px; }
+.lstep { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text3); opacity: 0; transition: opacity .3s; }
+.lstep.show { opacity: 1; }
+.lstep.done { color: var(--green); }
+.lcheck { width: 16px; flex-shrink: 0; font-size: 10px; }
+.lsrc-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── INTEL TAB ── */
+.intel-layout { display: flex; flex-direction: column; flex: 1; background: var(--bg); }
+.intel-topbar { display: flex; align-items: center; gap: 8px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.intel-label { font-size: 9px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; flex-shrink: 0; }
+.icat-btn { padding: 6px 16px; border-radius: 20px; font-size: 10px; font-family: 'DM Mono', monospace; border: 1.5px solid var(--border); background: var(--surface); color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; font-weight: 500; }
+.icat-btn:hover { border-color: var(--border2); color: var(--text2); }
+.icat-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(45,91,227,.06); }
+.intel-comp-bar { display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ic-pill { padding: 5px 14px; border-radius: 20px; font-size: 10px; font-family: 'Syne', sans-serif; font-weight: 700; border: 1.5px solid var(--border); background: transparent; color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; }
+.ic-pill:hover { border-color: var(--border2); color: var(--text2); }
+.ic-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(45,91,227,.06); }
+.intel-main { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.intel-main::-webkit-scrollbar { width: 4px; }
+.intel-main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+.intel-loading { display: flex; align-items: center; gap: 12px; color: var(--text3); font-size: 11px; padding: 60px 0; justify-content: center; }
+.intel-spin { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
+.intel-empty { text-align: center; padding: 80px 20px; color: var(--text3); font-size: 12px; line-height: 1.8; }
+.intel-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.istat { background: var(--surface); padding: 14px 16px; }
+.istat-lbl { font-size: 9px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px; }
+.istat-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 24px; line-height: 1; }
+.istat-sub { font-size: 9px; color: var(--text3); margin-top: 3px; }
+.icard { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; display: flex; gap: 14px; transition: all .15s; box-shadow: var(--shadow); }
+.icard:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); border-color: var(--border2); }
+.icard-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; font-weight: 700; }
+.icard-body { flex: 1; min-width: 0; }
+.icard-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.icard-comp { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 800; }
+.icard-type { font-size: 9px; padding: 2px 8px; border-radius: 4px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.icard-type.launch { background: rgba(101,163,13,.1); color: var(--lime); }
+.icard-type.pricing { background: rgba(217,119,6,.1); color: var(--amber); }
+.icard-type.blog { background: rgba(8,145,178,.1); color: var(--teal); }
+.icard-type.news { background: rgba(124,58,237,.1); color: var(--purple); }
+.icard-source { font-size: 9px; color: var(--text3); }
+.icard-date { font-size: 10px; color: var(--text3); margin-left: auto; }
+.icard-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; line-height: 1.4; }
+.icard-summary { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.icard-link { font-size: 10px; color: var(--accent); text-decoration: none; display: inline-block; margin-top: 8px; font-weight: 500; }
+.icard-link:hover { text-decoration: underline; }
+.intel-load-btn { width: 100%; padding: 12px; background: var(--accent); border: none; color: #fff; border-radius: 10px; cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; margin-top: 8px; transition: background .15s; }
+.intel-load-btn:hover { background: var(--accent2); }
+
+/* Hide signal-only elements when on Intel tab */
+body.tab-intel .comp-pills { display: none !important; }
+body.tab-intel .live-pill { display: none !important; }
+body.tab-intel #tsEl { display: none !important; }
+body.tab-signal .comp-pills { display: flex !important; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div>
+      <div class="brand-text"><span>NS1</span> Signal</div>
+      <div class="brand-sub">Live Intelligence</div>
+    </div>
+  </div>
+  <div class="comp-pills" id="compPills"></div>
+  <div class="topbar-right">
+    <div class="akey-wrap" id="akeyWrap">
+      <input class="akey-input" id="akeyInput" type="password" placeholder="Groq API key (gsk_...)"/>
+      <button class="akey-btn" id="akeyBtn">Save</button>
+    </div>
+    <div class="ai-ready" id="aiReady">&#10003; AI Ready</div>
+    <div class="live-pill" id="livePill"><span class="ldot"></span>LIVE</div>
+    <div class="ts" id="tsEl"></div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tabBtnSignal" onclick="switchTab('signal')">&#9632; Signal &mdash; Sentiment</button>
+  <button class="tab-btn" id="tabBtnIntel" onclick="switchTab('intel')">&#9670; Intel &mdash; Product Intelligence</button>
+</div>
+
+<!-- TAB 1: SIGNAL -->
+<div class="tab-pane active" id="tab-signal">
+  <div class="body-grid">
+    <aside class="sidebar">
+      <div class="sb-section"><div class="sb-label">Sources</div><div id="srcList"></div></div>
+      <div class="sb-section"><div class="sb-label">Sentiment</div><div id="sentList"></div></div>
+    </aside>
+    <main class="main" id="mainEl">
+      <div class="empty" id="emptyState">
+        <div class="empty-ring">&#127919;</div>
+        <div class="empty-title">Select a company</div>
+        <div class="empty-sub">Click NS1 to monitor your own reputation, or pick a competitor to track their sentiment across 9 live sources.</div>
+      </div>
+      <div id="dash" style="display:none"></div>
+    </main>
+  </div>
+</div>
+
+<!-- TAB 2: INTEL -->
+<div class="tab-pane" id="tab-intel">
+  <div class="intel-layout">
+    <div class="intel-topbar">
+      <span class="intel-label">Filter:</span>
+      <button class="icat-btn active" onclick="setIntelCat('all',this)">All Signals</button>
+      <button class="icat-btn" onclick="setIntelCat('launch',this)">&#9670; Launches</button>
+      <button class="icat-btn" onclick="setIntelCat('pricing',this)">$ Pricing</button>
+      <button class="icat-btn" onclick="setIntelCat('blog',this)">&#9654; Blog</button>
+      <button class="icat-btn" onclick="setIntelCat('news',this)">&#9632; News</button>
+    </div>
+    <div class="intel-comp-bar" id="intelPills"></div>
+    <div class="intel-main" id="intelMain">
+      <div id="fetchTest" style="background:#fff;border:1px solid #e8e5df;border-radius:10px;padding:20px;font-family:DM Mono,monospace;font-size:11px;line-height:1.8;color:#4a4740">
+        <div style="font-weight:700;font-size:13px;margin-bottom:12px">&#9670; Connectivity Test — running automatically...</div>
+        <div id="testLog">Starting...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loader-overlay hidden" id="loader">
+  <div class="loader-inner">
+    <div class="spin-wrap"><div class="spin-ring"></div><div class="spin-mark"></div></div>
+    <div class="l-title" id="ltitle">Fetching live data...</div>
+    <div class="l-sub" id="lsub">Querying 9 sources simultaneously</div>
+    <div class="lsteps" id="lsteps"></div>
+  </div>
+</div>
+
+<script>
+
+// ── CONFIG ────────────────────────────────────────────────────────────────
+var COMPANIES = [
+  {name:'NS1',           color:'#b8f04a', isUs:true },
+  {name:'Cloudflare',    color:'#f6821f', isUs:false},
+  {name:'Akamai',        color:'#009bde', isUs:false},
+  {name:'Fastly',        color:'#ff282d', isUs:false},
+  {name:'AWS Route 53',  color:'#ff9900', isUs:false},
+  {name:'Google Cloud DNS', color:'#4285f4', isUs:false},
+  {name:'Azure DNS',     color:'#0078d4', isUs:false}
+];
+
+var SOURCES = [
+  {id:'hackernews',  label:'Hacker News',   color:'#ff6314', icon:'HN', bg:'rgba(255,99,20,.15)' },
+  {id:'reddit',      label:'Reddit',         color:'#ff4500', icon:'RE', bg:'rgba(255,69,0,.15)'  },
+  {id:'appstore',    label:'App Store',      color:'#007aff', icon:'AS', bg:'rgba(0,122,255,.15)' },
+  {id:'gnews',       label:'Google News',    color:'#4285f4', icon:'GN', bg:'rgba(66,133,244,.15)'},
+  {id:'youtube',     label:'YouTube',        color:'#ff0000', icon:'YT', bg:'rgba(255,0,0,.12)'   },
+  {id:'github',      label:'GitHub',         color:'#8b949e', icon:'GH', bg:'rgba(139,148,158,.15)'},
+  {id:'serverfault', label:'Server Fault',   color:'#e87922', icon:'SF', bg:'rgba(232,121,34,.15)'},
+  {id:'devto',       label:'Dev.to',         color:'#a855f7', icon:'DV', bg:'rgba(168,85,247,.15)'},
+  {id:'producthunt', label:'Product Hunt',   color:'#da552f', icon:'PH', bg:'rgba(218,85,47,.15)' }
+];
+
+var POS_WORDS = {great:1,love:1,amazing:1,best:1,excellent:1,fantastic:1,awesome:1,good:1,nice:1,perfect:1,brilliant:1,impressive:1,recommend:1,happy:1,fast:1,easy:1,simple:1,works:1,solid:1,clean:1,smooth:1,reliable:1,loved:1,powerful:1,helpful:1,outstanding:1,innovative:1,useful:1,intuitive:1,seamless:1,stable:1,efficient:1,superb:1,pleased:1,satisfied:1,enjoy:1,enjoyed:1,quick:1,responsive:1,elegant:1};
+var NEG_WORDS = {bad:1,terrible:1,awful:1,worst:1,hate:1,broken:1,slow:1,crash:1,bug:1,issue:1,problem:1,horrible:1,useless:1,disappointed:1,annoying:1,fail:1,fails:1,failed:1,failure:1,poor:1,expensive:1,frustrating:1,down:1,outage:1,error:1,confusing:1,bloated:1,overpriced:1,unreliable:1,buggy:1,painful:1,mediocre:1,disappointing:1,disaster:1,nightmare:1,waste:1,regret:1,avoid:1,beware:1,worst:1,broken:1,unusable:1};
+var STOP = {this:1,that:1,with:1,from:1,they:1,have:1,been:1,will:1,your:1,more:1,also:1,when:1,what:1,just:1,some:1,like:1,were:1,than:1,then:1,into:1,about:1,their:1,there:1,very:1,really:1,still:1,even:1,back:1,would:1,could:1,should:1,using:1,used:1,http:1,https:1,with:1,have:1,been:1,that:1,from:1,they:1,which:1,these:1};
+
+function getSentiment(text) {
+  try {
+    var words = String(text||'').toLowerCase().match(/\w+/g) || [];
+    var p = 0, n = 0;
+    for (var i = 0; i < words.length; i++) {
+      if (POS_WORDS[words[i]]) p++;
+      if (NEG_WORDS[words[i]]) n++;
+    }
+    if (p === 0 && n === 0) return 'neutral';
+    return p > n ? 'positive' : n > p ? 'negative' : 'neutral';
+  } catch(e) { return 'neutral'; }
+}
+
+function safeDate(val) {
+  try {
+    var d = val ? new Date(val) : new Date();
+    return isNaN(d.getTime()) ? new Date() : d;
+  } catch(e) { return new Date(); }
+}
+
+function safeText(val, max) {
+  try { return String(val||'').slice(0, max||500); } catch(e) { return ''; }
+}
+
+// ── HTTP HELPERS ─────────────────────────────────────────────────────────
+var PROXY = 'https://corsproxy.io/?url=';
+
+function getJSON(url) {
+  return fetch(url).then(function(r) { return r.json(); });
+}
+function proxyJSON(url) {
+  return fetch(PROXY + encodeURIComponent(url)).then(function(r) { return r.json(); });
+}
+function proxyText(url) {
+  return fetch(PROXY + encodeURIComponent(url)).then(function(r) { return r.text(); });
+}
+
+// ── FETCHERS ─────────────────────────────────────────────────────────────
+function fetchHN(q) {
+  return getJSON('https://hn.algolia.com/api/v1/search?query=' + encodeURIComponent(q) + '&tags=(story,comment)&hitsPerPage=40')
+  .then(function(d) {
+    return (d.hits||[]).map(function(h) {
+      var txt = safeText((h.comment_text||h.story_text||h.title||'') + (h.story_title||''));
+      return {id:'hn_'+h.objectID, source:'hackernews', title:safeText(h.story_title||h.title||''), text:txt, author:h.author||'anon', points:h.points||0, date:safeDate(h.created_at), url:'https://news.ycombinator.com/item?id='+h.objectID, sentiment:getSentiment(txt)};
+    });
+  }).catch(function() { return []; });
+}
+
+function fetchReddit(q) {
+  // Use multiple Reddit-compatible APIs that don't require CORS proxies
+  var results = [];
+
+  // Method 1: Pullpush.io - free Reddit archive, no CORS issues
+  var pullpushUrl = 'https://api.pullpush.io/reddit/search/submission/?q=' + encodeURIComponent(q) + '&size=25&sort=desc';
+
+  // Method 2: Reddit via multiple proxies
+  var redditUrl = 'https://www.reddit.com/search.json?q=' + encodeURIComponent(q) + '&sort=new&limit=40&t=year';
+  var proxies = [
+    'https://corsproxy.io/?url=',
+    'https://api.allorigins.win/raw?url=',
+    'https://thingproxy.freeboard.io/fetch/'
+  ];
+
+  // Method 3: Specific SRE subreddits
+  var subredditUrl = 'https://www.reddit.com/r/sysadmin+networking+devops+dns+netsec/search.json?q=' + encodeURIComponent(q) + '&restrict_sr=1&sort=new&limit=25&t=year';
+
+  function parsePullpush(d) {
+    return (d.data||[]).map(function(p) {
+      var txt = safeText((p.selftext||'') + ' ' + (p.title||''));
+      return {
+        id:'rd_pp_'+p.id, source:'reddit',
+        title:safeText(p.title||''), text:txt,
+        author:p.author||'deleted', points:p.score||0,
+        subreddit:(p.subreddit?'r/'+p.subreddit:''),
+        date:safeDate((p.created_utc||0)*1000),
+        url:p.full_link||p.url||'https://reddit.com',
+        sentiment:getSentiment(txt)
+      };
+    });
+  }
+
+  function parseReddit(d) {
+    var children = (d&&d.data&&d.data.children)||[];
+    return children.map(function(c){return c.data;}).filter(Boolean).map(function(p) {
+      var txt = safeText((p.selftext||'') + ' ' + (p.title||''));
+      return {
+        id:'rd_'+p.id, source:'reddit',
+        title:safeText(p.title||''), text:txt,
+        author:p.author||'deleted', points:p.score||0,
+        subreddit:p.subreddit_name_prefixed||'',
+        date:safeDate((p.created_utc||0)*1000),
+        url:p.permalink?'https://reddit.com'+p.permalink:'#',
+        sentiment:getSentiment(txt)
+      };
+    });
+  }
+
+  function tryRedditProxy(i) {
+    if (i >= proxies.length) return Promise.resolve([]);
+    return fetch(proxies[i] + encodeURIComponent(redditUrl))
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var r = parseReddit(d);
+        return r.length ? r : tryRedditProxy(i+1);
+      }).catch(function(){return tryRedditProxy(i+1);});
+  }
+
+  function trySubreddit() {
+    return fetch('https://corsproxy.io/?url=' + encodeURIComponent(subredditUrl))
+      .then(function(r){return r.json();})
+      .then(function(d){return parseReddit(d);})
+      .catch(function(){return [];});
+  }
+
+  // Try Pullpush first, then Reddit proxies, then subreddit fallback
+  return fetch(pullpushUrl)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var r = parsePullpush(d);
+      if (r.length > 0) return r;
+      return tryRedditProxy(0);
+    })
+    .catch(function(){
+      return tryRedditProxy(0).then(function(r){
+        if (r.length > 0) return r;
+        return trySubreddit();
+      });
+    });
+}
+
+function fetchAppStore(q) {
+  return getJSON('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&entity=software&limit=3&country=us')
+  .then(function(sd) {
+    var apps = (sd.results||[]).slice(0,2);
+    var promises = apps.map(function(app) {
+      return getJSON('https://itunes.apple.com/us/rss/customerreviews/id=' + app.trackId + '/sortBy=mostRecent/json')
+      .then(function(rd) {
+        var entries = (rd&&rd.feed&&rd.feed.entry) || [];
+        return entries.slice(0,12).map(function(e) {
+          var rating = parseInt(((e&&e['im:rating']&&e['im:rating'].label)||'3'), 10);
+          var txt = safeText((e&&e.content&&e.content.label)||(e&&e.title&&e.title.label)||'');
+          return {id:'as_'+Math.random().toString(36).slice(2), source:'appstore', title:safeText((e&&e.title&&e.title.label)||''), text:txt, author:safeText((e&&e.author&&e.author.name&&e.author.name.label)||'App User'), rating:rating, points:rating, date:safeDate((e&&e.updated&&e.updated.label)||null), url:app.trackViewUrl||'#', sentiment:rating>=4?'positive':rating<=2?'negative':'neutral'};
+        });
+      }).catch(function() { return []; });
+    });
+    return Promise.all(promises).then(function(arrs) {
+      var out = [];
+      for (var i=0;i<arrs.length;i++) { for (var j=0;j<arrs[i].length;j++) out.push(arrs[i][j]); }
+      return out;
+    });
+  }).catch(function() { return []; });
+}
+
+function fetchGNews(q) {
+  return proxyText('https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-US&gl=US&ceid=US:en')
+  .then(function(text) {
+    var xml = new DOMParser().parseFromString(text, 'text/xml');
+    var items = xml.querySelectorAll('item');
+    var out = [];
+    for (var i=0;i<Math.min(items.length,25);i++) {
+      var item = items[i];
+      var title = safeText((item.querySelector('title')||{}).textContent||'');
+      var desc = safeText(((item.querySelector('description')||{}).textContent||'').replace(/<[^>]+>/g,''));
+      out.push({id:'gn_'+i+'_'+Math.random().toString(36).slice(2), source:'gnews', title:title, text:desc||title, author:safeText((item.querySelector('source')||{}).textContent||'News'), points:0, date:safeDate(((item.querySelector('pubDate')||{}).textContent)||null), url:safeText(((item.querySelector('link')||{}).textContent)||'#'), sentiment:getSentiment(title+' '+desc)});
+    }
+    return out;
+  }).catch(function() { return []; });
+}
+
+function fetchYouTube(q) {
+  var urls = [
+    'https://inv.tux.pizza/api/v1/search?q='+encodeURIComponent(q)+'&type=video',
+    'https://invidious.privacydev.net/api/v1/search?q='+encodeURIComponent(q)+'&type=video',
+    'https://iv.melmac.space/api/v1/search?q='+encodeURIComponent(q)+'&type=video',
+    'https://invidious.nerdvpn.de/api/v1/search?q='+encodeURIComponent(q)+'&type=video'
+  ];
+  function tryNext(i) {
+    if (i >= urls.length) return Promise.resolve([]);
+    return getJSON(urls[i]).then(function(d) {
+      var items = Array.isArray(d) ? d : [];
+      if (!items.length) return tryNext(i+1);
+      return items.slice(0,15).map(function(v) {
+        var txt = safeText((v.title||'') + ' ' + (v.description||''));
+        return {id:'yt_'+(v.videoId||i+'_'+Math.random().toString(36).slice(2)), source:'youtube', title:safeText(v.title||''), text:txt, author:safeText(v.author||'YouTube'), points:v.viewCount||0, date:safeDate(v.published?v.published*1000:null), url:v.videoId?'https://www.youtube.com/watch?v='+v.videoId:'#', sentiment:getSentiment(txt)};
+      });
+    }).catch(function() { return tryNext(i+1); });
+  }
+  return tryNext(0);
+}
+
+function fetchGitHub(q) {
+  return getJSON('https://api.github.com/search/issues?q=' + encodeURIComponent(q) + '&sort=updated&per_page=30')
+  .then(function(d) {
+    return (d.items||[]).map(function(i) {
+      var txt = safeText((i.title||'') + ' ' + (i.body||''), 400);
+      return {id:'gh_'+i.id, source:'github', title:safeText(i.title||''), text:txt, author:safeText((i.user&&i.user.login)||'user'), points:i.comments||0, repo:safeText((i.repository_url||'').replace('https://api.github.com/repos/','')), date:safeDate(i.updated_at||i.created_at), url:i.html_url||'#', sentiment:getSentiment(txt)};
+    });
+  }).catch(function() { return []; });
+}
+
+function fetchServerFault(q) {
+  var sfUrl = 'https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&q=' + encodeURIComponent(q) + '&site=serverfault&pagesize=15&filter=withbody';
+  var neUrl = 'https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=votes&q=' + encodeURIComponent(q) + '&site=networkengineering&pagesize=15&filter=withbody';
+  function parse(d) {
+    return (d.items||[]).map(function(i) {
+      var body = safeText((i.body||'').replace(/<[^>]+>/g,' '), 400);
+      return {id:'sf_'+i.question_id, source:'serverfault', title:safeText(i.title||''), text:body||safeText(i.title||''), author:safeText((i.owner&&i.owner.display_name)||'Engineer'), points:i.score||0, date:safeDate((i.creation_date||0)*1000), url:i.link||'#', sentiment:getSentiment(safeText(i.title||'')+' '+body)};
+    });
+  }
+  return Promise.all([
+    getJSON(sfUrl).then(parse).catch(function(){return [];}),
+    getJSON(neUrl).then(parse).catch(function(){return [];})
+  ]).then(function(arrs) {
+    var out = arrs[0].concat(arrs[1]);
+    out.sort(function(a,b){return b.points-a.points;});
+    return out.slice(0,20);
+  }).catch(function(){return [];});
+}
+
+function fetchDevTo(q) {
+  return getJSON('https://dev.to/api/articles?per_page=20&tag=' + encodeURIComponent(q.toLowerCase().replace(/\s+/g,'')))
+  .then(function(d) {
+    var items = Array.isArray(d) ? d : [];
+    if (!items.length) {
+      return getJSON('https://dev.to/api/articles?per_page=20&top=30').then(function(d2) {
+        var ql = q.toLowerCase();
+        return (Array.isArray(d2)?d2:[]).filter(function(a) {
+          return (a.title||'').toLowerCase().indexOf(ql)>=0 || (a.description||'').toLowerCase().indexOf(ql)>=0;
+        });
+      }).catch(function(){return [];});
+    }
+    return items;
+  }).then(function(items) {
+    return items.map(function(a) {
+      var txt = safeText((a.title||'') + ' ' + (a.description||''));
+      return {id:'dt_'+a.id, source:'devto', title:safeText(a.title||''), text:txt, author:safeText((a.user&&a.user.username)||'dev'), points:a.positive_reactions_count||0, date:safeDate(a.published_at), url:a.url||'#', sentiment:getSentiment(txt)};
+    });
+  }).catch(function() { return []; });
+}
+
+function fetchProductHunt(q) {
+  return proxyText('https://www.producthunt.com/search?q=' + encodeURIComponent(q))
+  .then(function(text) {
+    var doc = new DOMParser().parseFromString(text, 'text/html');
+    var body = doc.body ? doc.body.textContent : '';
+    var ql = q.toLowerCase();
+    var out = [];
+    var sentences = body.split('.');
+    for (var i=0; i<sentences.length; i++) {
+      var s = sentences[i].trim();
+      if (s.toLowerCase().indexOf(ql)>=0 && s.length>20 && s.length<400) {
+        out.push({id:'ph_'+i, source:'producthunt', title:q+' on Product Hunt', text:safeText(s), author:'Product Hunt', points:0, date:new Date(), url:'https://www.producthunt.com/search?q='+encodeURIComponent(q), sentiment:getSentiment(s)});
+        if (out.length >= 8) break;
+      }
+    }
+    return out;
+  }).catch(function() { return []; });
+}
+
+// ── STATE ────────────────────────────────────────────────────────────────
+var ST = {bySource:{}, all:[], activeSrc:'all', activeSent:'all', offset:0, pageSize:15, company:''};
+var vchart = null, schart = null;
+var GROQ_KEY = '';
+var CHAT_HISTORY = [];
+var CHAT_CONTEXT = '';
+var SUGS = ['Which sources are most negative?','What complaints should NS1 target?','What are customers praising most?','Any outage or reliability signals?','What topics are trending?','How can NS1 win these customers?','Which regions have most activity?'];
+
+// ── PILLS ────────────────────────────────────────────────────────────────
+function initPills() {
+  var wrap = document.getElementById('compPills');
+  if (!wrap) return;
+  for (var i=0; i<COMPANIES.length; i++) {
+    (function(idx, c) {
+      var btn = document.createElement('button');
+      btn.className = 'cpill' + (c.isUs ? ' is-us' : '');
+      btn.id = 'pill-' + idx;
+      btn.style.setProperty('--pc', c.color);
+      btn.innerHTML = '<span class="cpill-dot" style="background:'+c.color+'"></span>' + (c.isUs?'<span class="us-badge">NS1</span>':'') + c.name;
+      btn.addEventListener('click', function() { selectCompany(idx); });
+      wrap.appendChild(btn);
+    })(i, COMPANIES[i]);
+  }
+}
+
+function selectCompany(idx) {
+  var pills = document.querySelectorAll('.cpill');
+  for (var i=0;i<pills.length;i++) pills[i].classList.remove('active');
+  var pill = document.getElementById('pill-'+idx);
+  if (pill) pill.classList.add('active');
+  runSearch(COMPANIES[idx].name);
+}
+
+// ── API KEY ──────────────────────────────────────────────────────────────
+function saveKey() {
+  var val = (document.getElementById('akeyInput').value||'').trim();
+  if (!val || val.length < 10) {
+    document.getElementById('akeyInput').style.borderColor = 'var(--rose)';
+    setTimeout(function(){document.getElementById('akeyInput').style.borderColor='';}, 1500);
+    return;
+  }
+  GROQ_KEY = val;
+  document.getElementById('akeyWrap').style.display = 'none';
+  document.getElementById('aiReady').style.display = 'block';
+  if (ST.all.length > 0) runAI(ST.company, ST.all);
+}
+
+// ── SEARCH ───────────────────────────────────────────────────────────────
+function delay(ms) { return new Promise(function(r){setTimeout(r,ms);}); }
+
+async function runSearch(name) {
+  try {
+    ST.company = name;
+    ST.activeSrc = 'all'; ST.activeSent = 'all'; ST.offset = 0;
+    ST.bySource = {}; ST.all = []; CHAT_HISTORY = [];
+
+    var ltitle = document.getElementById('ltitle');
+    if (ltitle) ltitle.textContent = 'Searching "' + name + '"...';
+
+    var stepsEl = document.getElementById('lsteps');
+    if (stepsEl) {
+      var html = '';
+      for (var i=0;i<SOURCES.length;i++) {
+        html += '<div class="lstep" id="ls'+i+'"><div class="lcheck">·</div><div class="lsrc-dot" style="background:'+SOURCES[i].color+'"></div><span>'+SOURCES[i].label+'</span></div>';
+      }
+      stepsEl.innerHTML = html;
+    }
+
+    var loader = document.getElementById('loader');
+    if (loader) loader.classList.remove('hidden');
+
+    var fetchers = [fetchHN, fetchReddit, fetchAppStore, fetchGNews, fetchYouTube, fetchGitHub, fetchServerFault, fetchDevTo, fetchProductHunt];
+
+    await Promise.all(fetchers.map(async function(fn, i) {
+      await delay(i * 100);
+      var el = document.getElementById('ls'+i);
+      if (el) { el.classList.add('show'); el.querySelector('.lcheck').textContent = '...'; }
+      try {
+        var results = await fn(name);
+        ST.bySource[SOURCES[i].id] = Array.isArray(results) ? results : [];
+        if (el) { el.classList.add('done'); el.querySelector('.lcheck').textContent = 'ok'; }
+      } catch(e) {
+        ST.bySource[SOURCES[i].id] = [];
+        if (el) el.querySelector('.lcheck').textContent = 'x';
+      }
+    }));
+
+    await delay(300);
+
+    // Safe aggregation
+    var all = [];
+    for (var key in ST.bySource) {
+      var arr = ST.bySource[key];
+      if (Array.isArray(arr)) {
+        for (var j=0;j<arr.length;j++) { if (arr[j] && arr[j].source) all.push(arr[j]); }
+      }
+    }
+    all.sort(function(a,b){ return (b.date||0) - (a.date||0); });
+    ST.all = all;
+
+    if (loader) loader.classList.add('hidden');
+    var livePill = document.getElementById('livePill');
+    if (livePill) livePill.style.display = 'flex';
+    var tsEl = document.getElementById('tsEl');
+    if (tsEl) tsEl.textContent = new Date().toLocaleTimeString();
+
+    renderAll();
+  } catch(err) {
+    var loader = document.getElementById('loader');
+    if (loader) loader.classList.add('hidden');
+    var dash = document.getElementById('dash');
+    if (dash) {
+      dash.innerHTML = '<div class="err-banner">Search error: ' + (err.message||'Unknown error') + '</div>';
+      dash.style.display = 'block';
+    }
+    document.getElementById('emptyState').style.display = 'none';
+    console.error('runSearch error:', err);
+  }
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────
+function renderAll() {
+  try {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('dash').style.display = 'block';
+    renderSidebar();
+    renderDash();
+  } catch(e) {
+    console.error('renderAll error:', e);
+    document.getElementById('dash').innerHTML = '<div class="err-banner">Render error: ' + e.message + '</div>';
+  }
+}
+
+function getFiltered() {
+  var items = ST.all;
+  if (ST.activeSrc !== 'all') items = items.filter(function(r){return r.source === ST.activeSrc;});
+  if (ST.activeSent !== 'all') items = items.filter(function(r){return r.sentiment === ST.activeSent;});
+  return items;
+}
+
+function renderSidebar() {
+  var all = ST.all, total = all.length;
+  var srcRows = [{id:'all',label:'All Sources',color:'var(--lime)',count:total}];
+  for (var i=0;i<SOURCES.length;i++) {
+    srcRows.push({id:SOURCES[i].id, label:SOURCES[i].label, color:SOURCES[i].color, count:(ST.bySource[SOURCES[i].id]||[]).length});
+  }
+  var srcHtml = '';
+  for (var i=0;i<srcRows.length;i++) {
+    var s = srcRows[i];
+    srcHtml += '<div class="src-item'+(ST.activeSrc===s.id?' active':'')+'" onclick="setSrc(\''+s.id+'\')">'
+      +'<div class="src-dot" style="background:'+s.color+'"></div>'
+      +'<span class="src-name">'+s.label+'</span>'
+      +'<span class="src-cnt">'+s.count+'</span></div>';
+  }
+  document.getElementById('srcList').innerHTML = srcHtml;
+
+  var pos = 0, neg = 0, neu = 0;
+  for (var i=0;i<all.length;i++) {
+    if (all[i].sentiment==='positive') pos++;
+    else if (all[i].sentiment==='negative') neg++;
+    else neu++;
+  }
+  var mx = Math.max(pos,neg,neu,1);
+  var sents = [
+    {id:'all',icon:'&#9672;',label:'All',color:'var(--lime)',count:total,pct:100},
+    {id:'positive',icon:'&uarr;',label:'Positive',color:'var(--emerald)',count:pos,pct:Math.round(pos/mx*100)},
+    {id:'negative',icon:'&darr;',label:'Negative',color:'var(--rose)',count:neg,pct:Math.round(neg/mx*100)},
+    {id:'neutral',icon:'&rarr;',label:'Neutral',color:'var(--amber)',count:neu,pct:Math.round(neu/mx*100)}
+  ];
+  var sentHtml = '';
+  for (var i=0;i<sents.length;i++) {
+    var s = sents[i];
+    sentHtml += '<div class="sent-item'+(ST.activeSent===s.id?' active':'')+'" onclick="setSent(\''+s.id+'\')">'
+      +'<span class="sent-icon" style="color:'+s.color+'">'+s.icon+'</span>'
+      +'<span class="sent-name">'+s.label+'</span>'
+      +'<div class="sent-bar-wrap"><div class="sent-bar" style="width:'+s.pct+'%;background:'+s.color+'"></div></div>'
+      +'<span class="src-cnt">'+s.count+'</span></div>';
+  }
+  document.getElementById('sentList').innerHTML = sentHtml;
+}
+
+function renderDash() {
+  var dash = document.getElementById('dash');
+  var all = ST.all, total = all.length;
+
+  if (total === 0) {
+    dash.innerHTML = '<div class="warn">No results found for "' + ST.company + '". Data is live — try Cloudflare or Fastly for the best results.</div>';
+    return;
+  }
+
+  var pos=0, neg=0, neu=0;
+  for (var i=0;i<all.length;i++) {
+    if (all[i].sentiment==='positive') pos++;
+    else if (all[i].sentiment==='negative') neg++;
+    else neu++;
+  }
+
+  // Top source
+  var topSrc = SOURCES[0];
+  var topCount = 0;
+  for (var i=0;i<SOURCES.length;i++) {
+    var c = (ST.bySource[SOURCES[i].id]||[]).length;
+    if (c > topCount) { topCount = c; topSrc = SOURCES[i]; }
+  }
+
+  // Day buckets
+  var dayMap = {}, sentMap = {};
+  for (var i=0;i<all.length;i++) {
+    var r = all[i];
+    var dk = '';
+    try { dk = r.date.toISOString().slice(0,10); } catch(e) { dk = new Date().toISOString().slice(0,10); }
+    dayMap[dk] = (dayMap[dk]||0) + 1;
+    if (!sentMap[dk]) sentMap[dk] = {pos:0,neg:0,neu:0};
+    if (r.sentiment==='positive') sentMap[dk].pos++;
+    else if (r.sentiment==='negative') sentMap[dk].neg++;
+    else sentMap[dk].neu++;
+  }
+  var days = Object.keys(dayMap).sort().slice(-10);
+
+  // Keywords
+  var freq = {};
+  var compWords = {};
+  ST.company.toLowerCase().split(' ').forEach(function(w){compWords[w]=1;});
+  for (var i=0;i<all.length;i++) {
+    var words = ((all[i].title||'')+(all[i].text||'')).toLowerCase().match(/\b[a-z]{4,}\b/g)||[];
+    for (var j=0;j<words.length;j++) {
+      var w = words[j];
+      if (!STOP[w] && !compWords[w]) freq[w] = (freq[w]||0)+1;
+    }
+  }
+  var kwArr = [];
+  for (var w in freq) kwArr.push([w, freq[w]]);
+  kwArr.sort(function(a,b){return b[1]-a[1];});
+  kwArr = kwArr.slice(0,16);
+  var maxKw = kwArr.length ? kwArr[0][1] : 1;
+
+  // Gauge HTML
+  var gaugeHtml = '';
+  for (var i=0;i<SOURCES.length;i++) {
+    var s = SOURCES[i];
+    var c = (ST.bySource[s.id]||[]).length;
+    var pct = total ? Math.round(c/total*100) : 0;
+    gaugeHtml += '<div class="gauge-row"><div class="gauge-hd"><div class="gauge-name"><div class="gauge-dot" style="background:'+s.color+'"></div>'+s.label+'</div><div class="gauge-count">'+c+'</div></div><div class="gauge-track"><div class="gauge-fill" style="width:'+pct+'%;background:'+s.color+'"></div></div></div>';
+  }
+
+  // Keyword HTML
+  var kwHtml = '';
+  for (var i=0;i<kwArr.length;i++) {
+    var op = (0.4 + 0.6*(kwArr[i][1]/maxKw)).toFixed(2);
+    kwHtml += '<span class="kw" style="opacity:'+op+'">'+kwArr[i][0]+'<span class="kw-n">'+kwArr[i][1]+'</span></span>';
+  }
+
+  var sentColor = pos/total > 0.5 ? 'var(--emerald)' : neg/total > 0.4 ? 'var(--rose)' : 'var(--amber)';
+
+  dash.innerHTML =
+    '<div class="ai-panel">'
+    +'<div class="ai-hd"><div class="ai-icon">&#10022;</div><div class="ai-title-txt">AI Intelligence</div><div class="ai-badge">LIVE ANALYSIS</div><button class="ai-clear" onclick="clearChat()">Reset</button></div>'
+    +'<div class="ai-msgs" id="aiMsgs"><div style="color:var(--ghost)">Analysing '+total+' mentions...</div></div>'
+    +'<div class="ai-input-row" id="aiInputRow">'
+    +'<div class="ai-sugs" id="aiSugs"></div>'
+    +'<div class="ai-compose"><input class="ai-txt" id="aiTxt" type="text" placeholder="Ask about '+ST.company+'..."/><button class="ai-send" id="aiSend">&#8593;</button></div>'
+    +'</div></div>'
+
+    +'<div class="stat-strip">'
+    +'<div class="stat-cell"><div class="sc-lbl">Total Mentions</div><div class="sc-val" style="color:var(--lime)">'+total+'</div><div class="sc-sub">9 live sources</div></div>'
+    +'<div class="stat-cell"><div class="sc-lbl">Positive</div><div class="sc-val" style="color:var(--emerald)">'+Math.round(pos/total*100)+'%</div><div class="sc-sub">'+pos+' mentions</div></div>'
+    +'<div class="stat-cell"><div class="sc-lbl">Negative</div><div class="sc-val" style="color:var(--rose)">'+Math.round(neg/total*100)+'%</div><div class="sc-sub">'+neg+' mentions</div></div>'
+    +'<div class="stat-cell"><div class="sc-lbl">Neutral</div><div class="sc-val" style="color:var(--amber)">'+Math.round(neu/total*100)+'%</div><div class="sc-sub">'+neu+' mentions</div></div>'
+    +'<div class="stat-cell"><div class="sc-lbl">Top Source</div><div class="sc-val" style="color:'+topSrc.color+';font-size:14px;padding-top:6px">'+topSrc.label+'</div><div class="sc-sub">'+topCount+' results</div></div>'
+    +'<div class="stat-cell"><div class="sc-lbl">Sentiment Score</div><div class="sc-val" style="color:'+sentColor+'">'+Math.round(pos/total*100)+'</div><div class="sc-sub">out of 100</div></div>'
+    +'</div>'
+
+    +'<div class="charts-grid">'
+    +'<div class="panel"><div class="panel-hd"><div class="panel-title">Mention Volume</div><div class="panel-tag">LAST '+days.length+' DAYS</div></div><div class="chart-wrap"><canvas id="vchart"></canvas></div></div>'
+    +'<div class="panel"><div class="panel-hd"><div class="panel-title">Sentiment</div><div class="panel-tag">SPLIT</div></div><div class="chart-wrap"><canvas id="schart"></canvas></div></div>'
+    +'<div class="panel"><div class="panel-hd"><div class="panel-title">By Source</div><div class="panel-tag">COVERAGE</div></div>'+gaugeHtml+'</div>'
+    +'</div>'
+
+    +'<div class="panel"><div class="panel-hd"><div class="panel-title">Top Keywords</div><div class="panel-tag">EXTRACTED</div></div><div class="kw-wrap">'+kwHtml+'</div></div>'
+    +'<div id="feedWrap"></div>';
+
+  // Wire chat
+  var aiTxt = document.getElementById('aiTxt');
+  var aiSend = document.getElementById('aiSend');
+  if (aiTxt) aiTxt.addEventListener('keydown', function(e){ if(e.key==='Enter') sendChat(); });
+  if (aiSend) aiSend.addEventListener('click', sendChat);
+
+  // Charts
+  try {
+    if (vchart) { vchart.destroy(); vchart = null; }
+    var vc = document.getElementById('vchart');
+    if (vc) {
+      vchart = new Chart(vc.getContext('2d'), {
+        type:'bar',
+        data:{
+          labels: days.map(function(k){ try{return new Date(k).toLocaleDateString('en',{month:'short',day:'numeric'});}catch(e){return k;} }),
+          datasets:[
+            {label:'Positive', data:days.map(function(k){return sentMap[k]?sentMap[k].pos:0;}), backgroundColor:'rgba(52,211,153,.75)', borderRadius:3, stack:'s'},
+            {label:'Neutral',  data:days.map(function(k){return sentMap[k]?sentMap[k].neu:0;}), backgroundColor:'rgba(245,166,35,.55)',  borderRadius:3, stack:'s'},
+            {label:'Negative', data:days.map(function(k){return sentMap[k]?sentMap[k].neg:0;}), backgroundColor:'rgba(240,64,96,.65)',   borderRadius:3, stack:'s'}
+          ]
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#3d4f70',font:{family:'IBM Plex Mono',size:10}}}},scales:{x:{ticks:{color:'#3d4f70',font:{family:'IBM Plex Mono',size:9}},grid:{color:'#161d2e'}},y:{ticks:{color:'#3d4f70',font:{family:'IBM Plex Mono',size:9}},grid:{color:'#161d2e'}}}}
+      });
+    }
+  } catch(e) { console.error('vchart error:', e); }
+
+  try {
+    if (schart) { schart.destroy(); schart = null; }
+    var sc = document.getElementById('schart');
+    if (sc) {
+      schart = new Chart(sc.getContext('2d'), {
+        type:'doughnut',
+        data:{labels:['Positive','Neutral','Negative'],datasets:[{data:[pos,neu,neg],backgroundColor:['rgba(52,211,153,.8)','rgba(245,166,35,.65)','rgba(240,64,96,.8)'],borderColor:['#34d399','#f5a623','#f04060'],borderWidth:1,hoverOffset:6}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{color:'#3d4f70',font:{family:'IBM Plex Mono',size:10},padding:12}}}}
+      });
+    }
+  } catch(e) { console.error('schart error:', e); }
+
+  renderFeed(true);
+  runAI(ST.company, ST.all);
+}
+
+// ── AI ───────────────────────────────────────────────────────────────────
+function buildSummary(company, mentions) {
+  try {
+    var total = mentions.length;
+    var pos=0, neg=0, neu=0;
+    var srcNeg = {};
+    for (var i=0;i<mentions.length;i++) {
+      var m = mentions[i];
+      if (m.sentiment==='positive') pos++;
+      else if (m.sentiment==='negative') neg++;
+      else neu++;
+      if (m.sentiment==='negative') srcNeg[m.source] = (srcNeg[m.source]||0)+1;
+    }
+    var topNegSrc = null, topNegCount = 0;
+    for (var k in srcNeg) { if (srcNeg[k]>topNegCount) { topNegCount=srcNeg[k]; topNegSrc=k; } }
+
+    var freq = {};
+    var compWords = {};
+    company.toLowerCase().split(' ').forEach(function(w){compWords[w]=1;});
+    for (var i=0;i<mentions.length;i++) {
+      var words = ((mentions[i].title||'')+(mentions[i].text||'')).toLowerCase().match(/\b[a-z]{4,}\b/g)||[];
+      for (var j=0;j<words.length;j++) {
+        var w = words[j];
+        if (!STOP[w] && !compWords[w]) freq[w] = (freq[w]||0)+1;
+      }
+    }
+    var kwArr = [];
+    for (var w in freq) kwArr.push([w,freq[w]]);
+    kwArr.sort(function(a,b){return b[1]-a[1];});
+    var topWords = kwArr.slice(0,4).map(function(e){return e[0];});
+
+    var recentNeg = null;
+    for (var i=0;i<mentions.length;i++) {
+      if (mentions[i].sentiment==='negative' && mentions[i].title && mentions[i].title.length>10) { recentNeg=mentions[i]; break; }
+    }
+
+    var pct = Math.round(neg/total*100);
+    var sentLabel = pos>neg*1.5 ? 'mostly positive' : neg>pos*1.5 ? 'mostly negative' : neg>pos ? 'leaning negative' : 'leaning positive';
+
+    var out = '<strong>'+company+'</strong> sentiment is <strong>'+sentLabel+'</strong> across '+total+' mentions &mdash; '+Math.round(pos/total*100)+'% positive, '+pct+'% negative. ';
+    if (topWords.length) out += 'Key themes: <strong>'+topWords.join(', ')+'</strong>. ';
+    if (recentNeg) out += 'Recent criticism: <em>"'+safeText(recentNeg.title,100)+'"</em>. ';
+    if (topNegSrc) {
+      var srcLabel = topNegSrc;
+      for (var i=0;i<SOURCES.length;i++) { if (SOURCES[i].id===topNegSrc) { srcLabel=SOURCES[i].label; break; } }
+      out += '<strong>'+srcLabel+'</strong> is generating the most negative signal ('+topNegCount+' negative mentions). ';
+    }
+    out += neg > pos ? 'These dissatisfied users are <strong>prime NS1 prospects</strong> &mdash; consider targeted outreach.' : 'Positive momentum. Monitor for shifts before acting.';
+    return out;
+  } catch(e) { return 'Analysis complete for <strong>'+company+'</strong> across '+mentions.length+' mentions.'; }
+}
+
+function appendMsg(role, html) {
+  var msgs = document.getElementById('aiMsgs');
+  if (!msgs) return null;
+  var div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  var lbl = role==='bot' ? '&#10022; NS1 Signal' : '&#9658; You';
+  div.innerHTML = '<div class="ai-msg-lbl">'+lbl+'</div><div class="ai-msg-bub">'+html+'</div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendThinking() {
+  var msgs = document.getElementById('aiMsgs');
+  if (!msgs) return null;
+  var div = document.createElement('div');
+  div.className = 'ai-msg bot';
+  div.id = 'thinkingMsg';
+  div.innerHTML = '<div class="ai-msg-bub" style="color:var(--ghost);display:flex;align-items:center;gap:8px"><div class="dots"><span></span><span></span><span></span></div>Thinking...</div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function renderSugs() {
+  var el = document.getElementById('aiSugs');
+  if (!el) return;
+  var asked = {};
+  for (var i=0;i<CHAT_HISTORY.length;i++) { if (CHAT_HISTORY[i].role==='user') asked[CHAT_HISTORY[i].content]=1; }
+  var picks = [];
+  for (var i=0;i<SUGS.length;i++) { if (!asked[SUGS[i]]) picks.push(SUGS[i]); }
+  picks.sort(function(){return Math.random()-.5;});
+  picks = picks.slice(0,3);
+  var html = '';
+  for (var i=0;i<picks.length;i++) {
+    html += '<button class="ai-sug" onclick="askSug(this)">'+picks[i]+'</button>';
+  }
+  el.innerHTML = html;
+}
+
+function askSug(btn) {
+  var inp = document.getElementById('aiTxt');
+  if (inp) { inp.value = btn.textContent; sendChat(); }
+}
+
+function clearChat() {
+  CHAT_HISTORY = [];
+  var msgs = document.getElementById('aiMsgs');
+  var row = document.getElementById('aiInputRow');
+  if (msgs) msgs.innerHTML = '<div style="color:var(--ghost);font-size:11px">Chat cleared. Select a company to begin.</div>';
+  if (row) row.style.display = 'none';
+}
+
+async function callGroq(messages) {
+  if (!GROQ_KEY) throw new Error('No API key');
+  var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+GROQ_KEY},
+    body:JSON.stringify({model:'llama-3.3-70b-versatile', max_tokens:800, messages:messages})
+  });
+  var data = await res.json();
+  if (data.error) throw new Error(data.error.message||JSON.stringify(data.error));
+  var text = data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+  if (!text) throw new Error('Empty response');
+  return text;
+}
+
+function fmtAI(t) {
+  return String(t||'').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+}
+
+async function runAI(company, mentions) {
+  var msgs = document.getElementById('aiMsgs');
+  var inputRow = document.getElementById('aiInputRow');
+  if (!msgs) return;
+  CHAT_HISTORY = [];
+  var total = mentions.length;
+
+  var sample = '';
+  for (var i=0;i<Math.min(40,mentions.length);i++) {
+    sample += '['+mentions[i].source+'] '+(mentions[i].title||mentions[i].text||'').slice(0,120)+'\n';
+  }
+
+  CHAT_CONTEXT = 'You are a competitive intelligence analyst for NS1, a DNS and traffic management platform. Analyse '+total+' real public mentions of "'+company+'" from Hacker News, Reddit, App Store, Google News, YouTube, GitHub, Server Fault, Dev.to, and Product Hunt.\n\nSentiment breakdown: '+mentions.filter(function(m){return m.sentiment==='positive';}).length+' positive, '+mentions.filter(function(m){return m.sentiment==='negative';}).length+' negative, '+mentions.filter(function(m){return m.sentiment==='neutral';}).length+' neutral.\n\nSample mentions:\n'+sample+'\n\nAnswer questions concisely to help NS1 make strategic sales and marketing decisions. Use **bold** for key insights.';
+
+  msgs.innerHTML = '';
+
+  if (!GROQ_KEY) {
+    appendMsg('bot', buildSummary(company, mentions));
+    CHAT_HISTORY.push({role:'assistant', content:'local analysis'});
+    if (inputRow) { inputRow.style.display='flex'; renderSugs(); }
+    return;
+  }
+
+  var thinking = appendThinking();
+  var firstPrompt = CHAT_CONTEXT + '\n\nIn 3-4 sentences of flowing prose: what are people mainly discussing, what is the dominant sentiment and why, and the single most important strategic implication for NS1. Use **bold** for key terms. No bullet points.';
+
+  try {
+    var reply = await callGroq([{role:'user', content:firstPrompt}]);
+    if (thinking) thinking.remove();
+    appendMsg('bot', fmtAI(reply));
+    CHAT_HISTORY.push({role:'assistant', content:reply});
+    if (inputRow) { inputRow.style.display='flex'; renderSugs(); }
+  } catch(e) {
+    if (thinking) thinking.remove();
+    appendMsg('bot', buildSummary(company, mentions) + '<br><br><span style="color:var(--ghost);font-size:10px">&#9888; AI offline: '+e.message+'</span>');
+    CHAT_HISTORY.push({role:'assistant', content:'local'});
+    if (inputRow) { inputRow.style.display='flex'; renderSugs(); }
+  }
+}
+
+async function sendChat() {
+  var inp = document.getElementById('aiTxt');
+  var btn = document.getElementById('aiSend');
+  var q = (inp&&inp.value||'').trim();
+  if (!q) return;
+  if (inp) inp.value = '';
+  if (btn) btn.disabled = true;
+  appendMsg('usr', q);
+  CHAT_HISTORY.push({role:'user', content:q});
+  var thinking = appendThinking();
+  var messages = [{role:'user',content:CHAT_CONTEXT+'\n\nReady to answer questions.'},{role:'assistant',content:'Ready.'}];
+  for (var i=0;i<CHAT_HISTORY.length;i++) messages.push({role:CHAT_HISTORY[i].role==='bot'?'assistant':CHAT_HISTORY[i].role, content:CHAT_HISTORY[i].content});
+  try {
+    var reply = await callGroq(messages);
+    if (thinking) thinking.remove();
+    appendMsg('bot', fmtAI(reply));
+    CHAT_HISTORY.push({role:'assistant', content:reply});
+    renderSugs();
+  } catch(e) {
+    if (thinking) thinking.remove();
+    appendMsg('bot', '<span style="color:var(--rose)">Error: '+e.message+'</span>');
+  }
+  if (btn) btn.disabled = false;
+  var msgs = document.getElementById('aiMsgs');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── FEED ─────────────────────────────────────────────────────────────────
+function renderFeed(reset) {
+  try {
+    if (reset) ST.offset = 0;
+    var items = getFiltered();
+    var sortEl = document.getElementById('fsortSel');
+    var sorted = (sortEl&&sortEl.value==='points') ? items.slice().sort(function(a,b){return b.points-a.points;}) : items;
+    var slice = sorted.slice(0, ST.offset + ST.pageSize);
+    ST.offset = slice.length;
+
+    var re = null;
+    try { re = new RegExp('('+ST.company.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); } catch(e) {}
+
+    function hl(s) { if(!re||!s) return s||''; return String(s).replace(re,'<span class="hl">$1</span>'); }
+    function trunc(s){ s=String(s||''); return s.length>280?s.slice(0,280)+'...':s; }
+    function fmtN(n){ return n>=1000000?(n/1000000).toFixed(1)+'M':n>=1000?(n/1000).toFixed(1)+'k':(n||0); }
+    function fmtDate(d){
+      try {
+        var diff = Date.now()-d.getTime();
+        if(diff<3600000) return Math.round(diff/60000)+'m ago';
+        if(diff<86400000) return Math.round(diff/3600000)+'h ago';
+        if(diff<604800000) return Math.round(diff/86400000)+'d ago';
+        return d.toLocaleDateString('en',{month:'short',day:'numeric'});
+      } catch(e) { return 'recent'; }
+    }
+
+    var cards = '';
+    for (var i=0;i<slice.length;i++) {
+      var r = slice[i];
+      var src = SOURCES[0];
+      for (var j=0;j<SOURCES.length;j++) { if(SOURCES[j].id===r.source){src=SOURCES[j];break;} }
+      var hasTitle = (r.title||'').length>2 && r.title!==r.text;
+      var stat = '';
+      if (r.source==='appstore') stat='<span class="rstat">'+('&#9733;'.repeat(r.rating||3))+('&#9734;'.repeat(5-(r.rating||3)))+'</span>';
+      else if (r.source==='reddit') stat='<span class="rstat">&#8679; '+fmtN(r.points)+(r.subreddit?' &middot; '+r.subreddit:'')+'</span>';
+      else if (r.source==='youtube') stat='<span class="rstat">'+fmtN(r.points)+' views</span>';
+      else if (r.source==='github') stat='<span class="rstat">'+safeText(r.repo||'GitHub',40)+'</span>';
+      else if (r.source==='serverfault') stat='<span class="rstat">&#8679; '+fmtN(r.points)+' votes</span>';
+      else stat='<span class="rstat">'+fmtN(r.points)+' pts</span>';
+      var link = (r.url&&r.url!=='#') ? '<a class="rlink" href="'+r.url+'" target="_blank" rel="noopener">View &rarr;</a>' : '';
+      cards += '<div class="rcard '+r.sentiment+'">'
+        +'<div class="src-badge" style="background:'+src.bg+';color:'+src.color+'">'+src.icon+'</div>'
+        +'<div>'
+        +'<div class="rmeta"><span class="rauthor">'+safeText(r.author,40)+'</span><span class="rsrc-tag" style="background:'+src.bg+';color:'+src.color+'">'+src.label+'</span><span class="rtime">'+fmtDate(r.date)+'</span><span class="spill '+r.sentiment+'">'+r.sentiment+'</span></div>'
+        +(hasTitle?'<div class="rtitle">'+hl(r.title)+'</div>':'')
+        +'<div class="rbody">'+hl(trunc(r.text))+'</div>'
+        +'<div class="rfoot">'+stat+link+'</div>'
+        +'</div></div>';
+    }
+
+    var hasMore = ST.offset < items.length;
+    var feedEl = document.getElementById('feedWrap');
+    if (feedEl) {
+      feedEl.innerHTML = '<div class="feed-hd"><div class="feed-title">'+items.length+' results &middot; '+ST.company+'</div>'
+        +'<select class="fsel" id="fsortSel" onchange="renderFeed(true)"><option value="date">Latest first</option><option value="points">Highest rated</option></select></div>'
+        +'<div class="rlist">'+cards+'</div>'
+        +(hasMore?'<button class="load-more" onclick="renderFeed(false)">'+(items.length-ST.offset)+' more &darr;</button>':'');
+    }
+  } catch(e) {
+    console.error('renderFeed error:', e);
+    var feedEl = document.getElementById('feedWrap');
+    if (feedEl) feedEl.innerHTML = '<div class="err-banner">Feed error: '+e.message+'</div>';
+  }
+}
+
+function setSrc(s){ ST.activeSrc=s; renderSidebar(); renderFeed(true); }
+function setSent(s){ ST.activeSent=s; renderSidebar(); renderFeed(true); }
+
+// ── BOOT ─────────────────────────────────────────────────────────────────
+async function runFetchTest() {
+  var log = document.getElementById('testLog');
+  if (!log) return;
+  var lines = [];
+  function addLine(txt) {
+    lines.push(txt);
+    log.innerHTML = lines.join('<br>');
+  }
+
+  var testUrl = 'https://blog.cloudflare.com/rss/';
+  var proxies = [
+    { name: 'Direct',      url: testUrl },
+    { name: 'allorigins',  url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(testUrl) },
+    { name: 'corsproxy',   url: 'https://corsproxy.io/?url=' + encodeURIComponent(testUrl) },
+    { name: 'codetabs',    url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(testUrl) }
+  ];
+
+  addLine('Testing fetch of: ' + testUrl);
+  addLine('---');
+
+  for (var i = 0; i < proxies.length; i++) {
+    var p = proxies[i];
+    try {
+      addLine('[' + p.name + '] Fetching...');
+      var r = await fetch(p.url);
+      var text = await r.text();
+      var hasItems = text.indexOf('<item') > -1;
+      var isBlocked = text.indexOf('blocked') > -1 || text.indexOf('403') > -1 || text.indexOf('Access Denied') > -1;
+      addLine('[' + p.name + '] Status: ' + r.status + ' | Length: ' + text.length + ' | Has RSS items: ' + hasItems + (isBlocked ? ' | BLOCKED' : ''));
+      if (hasItems) {
+        addLine('&nbsp;&nbsp;&#10003; <strong>' + p.name + ' WORKS</strong> — found RSS items!');
+      }
+    } catch(e) {
+      addLine('[' + p.name + '] ERROR: ' + e.message);
+    }
+  }
+  addLine('---');
+  addLine('Test complete. Share this output so the issue can be fixed.');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.body.className = 'tab-signal';
+  initPills();
+  document.getElementById('akeyBtn').addEventListener('click', saveKey);
+  document.getElementById('akeyInput').addEventListener('keydown', function(e){ if(e.key==='Enter') saveKey(); });
+});
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+name).classList.add('active');
+  var btns = document.querySelectorAll('.tab-btn');
+  for (var i=0;i<btns.length;i++) {
+    if ((name==='signal'&&i===0)||(name==='intel'&&i===1)) btns[i].classList.add('active');
+  }
+  // Body class for CSS context
+  document.body.className = 'tab-' + name;
+  // Init intel tab on first visit and auto-load all competitors
+  if (name==='intel') {
+    if (!INTEL_LOADED) {
+      initIntelPills();
+      runFetchTest();
+    }
+    if (INTEL_DATA.length === 0) {
+      loadIntel();
+    }
+  }
+}
+
+// ── INTEL STATE ──────────────────────────────────────────────────────────
+var INTEL_LOADED = false;
+var INTEL_CAT = 'all';
+var INTEL_COMP = 'all';
+var INTEL_DATA = [];
+var INTEL_OFFSET = 0;
+var INTEL_PAGE = 20;
+
+var COMPETITOR_FEEDS = [
+  { company: 'Cloudflare',       color: '#f6821f' },
+  { company: 'Akamai',           color: '#009bde' },
+  { company: 'Fastly',           color: '#ff282d' },
+  { company: 'AWS Route 53',     color: '#ff9900' },
+  { company: 'Google Cloud DNS', color: '#4285f4' },
+  { company: 'Azure DNS',        color: '#0078d4' },
+  { company: 'NS1',              color: '#65a30d' }
+];
+
+var INTEL_TYPE_CONFIG = {
+  launch:  { label: 'Launch',  icon: '&#9670;', color: 'var(--lime)',   bg: 'rgba(101,163,13,.1)'  },
+  pricing: { label: 'Pricing', icon: '$',        color: 'var(--amber)',  bg: 'rgba(217,119,6,.1)'   },
+  blog:    { label: 'Blog',    icon: '&#9654;',  color: 'var(--teal)',   bg: 'rgba(8,145,178,.1)'   },
+  news:    { label: 'News',    icon: '&#9632;',  color: 'var(--purple)', bg: 'rgba(124,58,237,.1)'  }
+};
+
+function initIntelPills() {
+  INTEL_LOADED = true;
+  var wrap = document.getElementById('intelPills');
+  if (!wrap) return;
+  var pillsHtml = '<button class="ic-pill active" data-comp="all">All Competitors</button>';
+  for (var i = 0; i < COMPETITOR_FEEDS.length; i++) {
+    var c = COMPETITOR_FEEDS[i];
+    pillsHtml += '<button class="ic-pill" data-comp="' + c.company + '">'
+      + '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + c.color + ';margin-right:6px;vertical-align:middle"></span>'
+      + c.company + '</button>';
+  }
+  wrap.innerHTML = pillsHtml;
+  wrap.querySelectorAll('.ic-pill').forEach(function(el) {
+    el.addEventListener('click', function() { setIntelComp(el.getAttribute('data-comp'), el); });
+  });
+}
+
+function setIntelComp(name, btn) {
+  INTEL_COMP = name;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.ic-pill').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  loadIntel();
+}
+
+function setIntelCat(cat, btn) {
+  INTEL_CAT = cat;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.icat-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  renderIntel();
+}
+
+async function fetchCompanyIntel(company) {
+  // Calls our own Vercel backend - no CORS issues
+  var res = await fetch('/api/intel?company=' + encodeURIComponent(company));
+  var data = await res.json();
+  return (data.items || []).map(function(item) {
+    return {
+      id: 'intel_' + Math.random().toString(36).slice(2),
+      company: company,
+      type: item.type || 'news',
+      title: item.title || '',
+      summary: item.summary || '',
+      date: safeDate(item.date || ''),
+      url: item.url || '#',
+      source: item.source || company
+    };
+  });
+}
+
+async function loadIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var companies = INTEL_COMP === 'all'
+    ? COMPETITOR_FEEDS.map(function(c) { return c.company; })
+    : [INTEL_COMP];
+
+  mainEl.innerHTML = '<div class="intel-loading"><div class="intel-spin"></div>Fetching live intelligence for '
+    + (INTEL_COMP === 'all' ? 'all competitors' : INTEL_COMP) + '...</div>';
+
+  INTEL_DATA = [];
+  INTEL_OFFSET = 0;
+
+  await Promise.all(companies.map(async function(company) {
+    try {
+      var items = await fetchCompanyIntel(company);
+      INTEL_DATA = INTEL_DATA.concat(items);
+    } catch(e) {
+      console.error('Intel error for ' + company + ':', e);
+    }
+  }));
+
+  INTEL_DATA.sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
+
+  if (INTEL_DATA.length === 0) {
+    mainEl.innerHTML = '<div class="intel-empty">No data loaded. Make sure the app is deployed on Vercel (not opened as a local file).</div>';
+    return;
+  }
+
+  renderIntel();
+}
+
+function renderIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var items = INTEL_DATA.slice();
+  if (INTEL_CAT !== 'all') items = items.filter(function(i) { return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i) { return i.company === INTEL_COMP; });
+
+  if (!items.length) {
+    mainEl.innerHTML = '<div class="intel-empty">No ' + (INTEL_CAT !== 'all' ? INTEL_CAT : '') + ' items found.</div>';
+    return;
+  }
+
+  var counts = { launch: 0, pricing: 0, blog: 0, news: 0 };
+  items.forEach(function(i) { if (counts[i.type] !== undefined) counts[i.type]++; });
+
+  var statsHtml = '<div class="intel-stats">'
+    + '<div class="istat"><div class="istat-lbl">Total Signals</div><div class="istat-val" style="color:var(--accent)">' + items.length + '</div><div class="istat-sub">from source</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Launches</div><div class="istat-val" style="color:var(--lime)">' + counts.launch + '</div><div class="istat-sub">product updates</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Pricing</div><div class="istat-val" style="color:var(--amber)">' + counts.pricing + '</div><div class="istat-sub">plan changes</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Blog Posts</div><div class="istat-val" style="color:var(--teal)">' + counts.blog + '</div><div class="istat-sub">published</div></div>'
+    + '<div class="istat"><div class="istat-lbl">News</div><div class="istat-val" style="color:var(--purple)">' + counts.news + '</div><div class="istat-sub">press items</div></div>'
+    + '</div>';
+
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+
+  function fmtD(d) {
+    try {
+      var diff = Date.now() - d.getTime();
+      if (diff < 3600000)    return Math.round(diff / 60000) + 'm ago';
+      if (diff < 86400000)   return Math.round(diff / 3600000) + 'h ago';
+      if (diff < 2592000000) return Math.round(diff / 86400000) + 'd ago';
+      return d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch(e) { return 'recent'; }
+  }
+
+  var cardsHtml = '';
+  for (var i = 0; i < slice.length; i++) {
+    var item = slice[i];
+    var tc = INTEL_TYPE_CONFIG[item.type] || INTEL_TYPE_CONFIG.news;
+    var compCfg = null;
+    for (var j = 0; j < COMPETITOR_FEEDS.length; j++) {
+      if (COMPETITOR_FEEDS[j].company === item.company) { compCfg = COMPETITOR_FEEDS[j]; break; }
+    }
+    var compColor = compCfg ? compCfg.color : 'var(--accent)';
+    cardsHtml += '<div class="icard" style="animation:fadeUp .25s ease ' + (i * 0.02) + 's both">'
+      + '<div class="icard-icon" style="background:' + tc.bg + ';color:' + tc.color + '">' + tc.icon + '</div>'
+      + '<div class="icard-body">'
+      + '<div class="icard-meta">'
+      + '<span class="icard-comp" style="color:' + compColor + '">' + item.company + '</span>'
+      + '<span class="icard-type ' + item.type + '">' + tc.label + '</span>'
+      + '<span class="icard-source">via ' + item.source + '</span>'
+      + '<span class="icard-date">' + fmtD(item.date) + '</span>'
+      + '</div>'
+      + '<div class="icard-title">' + safeText(item.title, 140) + '</div>'
+      + (item.summary ? '<div class="icard-summary">' + item.summary + '</div>' : '')
+      + (item.url && item.url !== '#' ? '<a class="icard-link" href="' + item.url + '" target="_blank" rel="noopener">Read more &rarr;</a>' : '')
+      + '</div></div>';
+  }
+
+  var hasMore = INTEL_OFFSET < items.length;
+  mainEl.innerHTML = statsHtml + cardsHtml
+    + (hasMore ? '<button class="intel-load-btn" onclick="loadMoreIntel()">Load ' + Math.min(INTEL_PAGE, items.length - INTEL_OFFSET) + ' more &darr;</button>' : '');
+}
+
+function loadMoreIntel() { renderIntel(); }
+async function runFetchTest() {}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+name).classList.add('active');
+  var btns = document.querySelectorAll('.tab-btn');
+  for (var i=0;i<btns.length;i++) {
+    if ((name==='signal'&&i===0)||(name==='intel'&&i===1)) btns[i].classList.add('active');
+  }
+  // Body class for CSS context
+  document.body.className = 'tab-' + name;
+  // Init intel tab on first visit and auto-load all competitors
+  if (name==='intel') {
+    if (!INTEL_LOADED) {
+      initIntelPills();
+      runFetchTest();
+    }
+    if (INTEL_DATA.length === 0) {
+      loadIntel();
+    }
+  }
+}
+
+// ── INTEL STATE ──────────────────────────────────────────────────────────
+var INTEL_LOADED = false;
+var INTEL_CAT = 'all';
+var INTEL_COMP = 'all';
+var INTEL_DATA = [];
+var INTEL_OFFSET = 0;
+var INTEL_PAGE = 20;
+
+var COMPETITOR_FEEDS = [
+  { company: 'Cloudflare',     color: '#f6821f' },
+  { company: 'Akamai',         color: '#009bde' },
+  { company: 'Fastly',         color: '#ff282d' },
+  { company: 'AWS Route 53',   color: '#ff9900' },
+  { company: 'Google Cloud DNS', color: '#4285f4' },
+  { company: 'Azure DNS',      color: '#0078d4' },
+  { company: 'NS1',            color: '#65a30d' }
+];
+
+var INTEL_TYPE_CONFIG = {
+  launch:  { label: 'Launch',  icon: '&#9670;', color: 'var(--lime)',   bg: 'rgba(101,163,13,.1)'  },
+  pricing: { label: 'Pricing', icon: '$',        color: 'var(--amber)',  bg: 'rgba(217,119,6,.1)'   },
+  blog:    { label: 'Blog',    icon: '&#9654;',  color: 'var(--teal)',   bg: 'rgba(8,145,178,.1)'   },
+  news:    { label: 'News',    icon: '&#9632;',  color: 'var(--purple)', bg: 'rgba(124,58,237,.1)'  }
+};
+
+// ── INTEL UI ─────────────────────────────────────────────────────────────
+function initIntelPills() {
+  INTEL_LOADED = true;
+  var wrap = document.getElementById('intelPills');
+  if (!wrap) return;
+  var pillsHtml = '<button class="ic-pill active" data-comp="all">All Competitors</button>';
+  for (var i = 0; i < COMPETITOR_FEEDS.length; i++) {
+    var c = COMPETITOR_FEEDS[i];
+    pillsHtml += '<button class="ic-pill" data-comp="' + c.company + '">'
+      + '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + c.color + ';margin-right:6px;vertical-align:middle"></span>'
+      + c.company + '</button>';
+  }
+  wrap.innerHTML = pillsHtml;
+  wrap.querySelectorAll('.ic-pill').forEach(function(el) {
+    el.addEventListener('click', function() { setIntelComp(el.getAttribute('data-comp'), el); });
+  });
+}
+
+function setIntelComp(name, btn) {
+  INTEL_COMP = name;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.ic-pill').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  loadIntel();
+}
+
+function setIntelCat(cat, btn) {
+  INTEL_CAT = cat;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.icat-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  renderIntel();
+}
+
+// ── CLAUDE-POWERED INTEL FETCH ────────────────────────────────────────────
+async function fetchIntelViaClaude(company) {
+  var prompt = 'Search the web for the latest news about ' + company + ' in the DNS, CDN, and networking space. '
+    + 'Find recent blog posts, product launches, pricing changes, and press releases from their official website and blog. '
+    + 'Return a JSON array of up to 15 items. Each item must have these exact fields: '
+    + 'title (string), summary (string, 1-2 sentences), url (string), date (string, ISO format), '
+    + 'type (one of: launch, pricing, blog, news), source (string, e.g. "Cloudflare Blog"). '
+    + 'Return ONLY the JSON array, no other text, no markdown, no backticks.';
+
+  var response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 2000,
+      tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  var data = await response.json();
+
+  // Extract text from response - could be in multiple content blocks
+  var text = '';
+  if (data.content) {
+    for (var i = 0; i < data.content.length; i++) {
+      if (data.content[i].type === 'text') {
+        text += data.content[i].text;
+      }
+    }
+  }
+
+  // Parse JSON array from response
+  try {
+    // Strip any accidental markdown
+    text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    // Find the JSON array
+    var arrStart = text.indexOf('[');
+    var arrEnd = text.lastIndexOf(']');
+    if (arrStart === -1 || arrEnd === -1) return [];
+    var items = JSON.parse(text.slice(arrStart, arrEnd + 1));
+    return items.map(function(item) {
+      return {
+        id: 'intel_' + Math.random().toString(36).slice(2),
+        company: company,
+        type: item.type || 'news',
+        title: item.title || '',
+        summary: item.summary || '',
+        date: safeDate(item.date || ''),
+        url: item.url || '#',
+        source: item.source || company
+      };
+    }).filter(function(i) { return i.title.length > 5; });
+  } catch(e) {
+    return [];
+  }
+}
+
+async function loadIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  // Check for Groq key - we'll use Anthropic API directly (no key needed in claude.ai artifact context)
+  var companies = INTEL_COMP === 'all'
+    ? COMPETITOR_FEEDS.map(function(c) { return c.company; })
+    : [INTEL_COMP];
+
+  mainEl.innerHTML = '<div class="intel-loading"><div class="intel-spin"></div>Fetching intelligence for '
+    + (INTEL_COMP === 'all' ? 'all competitors' : INTEL_COMP) + ' using AI search...</div>';
+
+  INTEL_DATA = [];
+  INTEL_OFFSET = 0;
+
+  // Fetch one at a time to avoid rate limits
+  for (var i = 0; i < companies.length; i++) {
+    var company = companies[i];
+    try {
+      var items = await fetchIntelViaClaude(company);
+      INTEL_DATA = INTEL_DATA.concat(items);
+      // Update loading message with progress
+      mainEl.querySelector && (mainEl.innerHTML = '<div class="intel-loading"><div class="intel-spin"></div>Loaded '
+        + INTEL_DATA.length + ' items... (' + (i+1) + '/' + companies.length + ' companies)</div>');
+    } catch(e) {
+      console.error('Intel fetch error for ' + company + ':', e);
+    }
+  }
+
+  INTEL_DATA.sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
+
+  if (INTEL_DATA.length === 0) {
+    mainEl.innerHTML = '<div class="intel-empty">No data loaded. Make sure your Groq API key is saved — the Intel tab uses the same AI connection.<br><br>Or try selecting a single competitor instead of All.</div>';
+    return;
+  }
+
+  renderIntel();
+}
+
+function renderIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var items = INTEL_DATA.slice();
+  if (INTEL_CAT !== 'all') items = items.filter(function(i) { return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i) { return i.company === INTEL_COMP; });
+
+  if (!items.length) {
+    mainEl.innerHTML = '<div class="intel-empty">No ' + (INTEL_CAT !== 'all' ? INTEL_CAT : '') + ' items found.</div>';
+    return;
+  }
+
+  var counts = { launch: 0, pricing: 0, blog: 0, news: 0 };
+  items.forEach(function(i) { if (counts[i.type] !== undefined) counts[i.type]++; });
+
+  var statsHtml = '<div class="intel-stats">'
+    + '<div class="istat"><div class="istat-lbl">Total Signals</div><div class="istat-val" style="color:var(--accent)">' + items.length + '</div><div class="istat-sub">AI-sourced</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Launches</div><div class="istat-val" style="color:var(--lime)">' + counts.launch + '</div><div class="istat-sub">product updates</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Pricing</div><div class="istat-val" style="color:var(--amber)">' + counts.pricing + '</div><div class="istat-sub">plan changes</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Blog Posts</div><div class="istat-val" style="color:var(--teal)">' + counts.blog + '</div><div class="istat-sub">published</div></div>'
+    + '<div class="istat"><div class="istat-lbl">News</div><div class="istat-val" style="color:var(--purple)">' + counts.news + '</div><div class="istat-sub">press items</div></div>'
+    + '</div>';
+
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+
+  function fmtD(d) {
+    try {
+      var diff = Date.now() - d.getTime();
+      if (diff < 3600000)    return Math.round(diff / 60000) + 'm ago';
+      if (diff < 86400000)   return Math.round(diff / 3600000) + 'h ago';
+      if (diff < 2592000000) return Math.round(diff / 86400000) + 'd ago';
+      return d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch(e) { return 'recent'; }
+  }
+
+  var cardsHtml = '';
+  for (var i = 0; i < slice.length; i++) {
+    var item = slice[i];
+    var tc = INTEL_TYPE_CONFIG[item.type] || INTEL_TYPE_CONFIG.news;
+    var compCfg = null;
+    for (var j = 0; j < COMPETITOR_FEEDS.length; j++) {
+      if (COMPETITOR_FEEDS[j].company === item.company) { compCfg = COMPETITOR_FEEDS[j]; break; }
+    }
+    var compColor = compCfg ? compCfg.color : 'var(--accent)';
+    cardsHtml += '<div class="icard" style="animation:fadeUp .25s ease ' + (i * 0.02) + 's both">'
+      + '<div class="icard-icon" style="background:' + tc.bg + ';color:' + tc.color + '">' + tc.icon + '</div>'
+      + '<div class="icard-body">'
+      + '<div class="icard-meta">'
+      + '<span class="icard-comp" style="color:' + compColor + '">' + item.company + '</span>'
+      + '<span class="icard-type ' + item.type + '">' + tc.label + '</span>'
+      + '<span class="icard-source">via ' + item.source + '</span>'
+      + '<span class="icard-date">' + fmtD(item.date) + '</span>'
+      + '</div>'
+      + '<div class="icard-title">' + safeText(item.title, 140) + '</div>'
+      + (item.summary ? '<div class="icard-summary">' + item.summary + '</div>' : '')
+      + (item.url && item.url !== '#' ? '<a class="icard-link" href="' + item.url + '" target="_blank" rel="noopener">Read more &rarr;</a>' : '')
+      + '</div></div>';
+  }
+
+  var hasMore = INTEL_OFFSET < items.length;
+  mainEl.innerHTML = statsHtml + cardsHtml
+    + (hasMore ? '<button class="intel-load-btn" onclick="loadMoreIntel()">Load ' + Math.min(INTEL_PAGE, items.length - INTEL_OFFSET) + ' more &darr;</button>' : '');
+}
+
+function loadMoreIntel() {
+  renderIntel();
+}
+
+async function runFetchTest() {
+  // No longer needed - using Claude API
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+name).classList.add('active');
+  var btns = document.querySelectorAll('.tab-btn');
+  for (var i=0;i<btns.length;i++) {
+    if ((name==='signal'&&i===0)||(name==='intel'&&i===1)) btns[i].classList.add('active');
+  }
+  // Body class for CSS context
+  document.body.className = 'tab-' + name;
+  // Init intel tab on first visit and auto-load all competitors
+  if (name==='intel') {
+    if (!INTEL_LOADED) {
+      initIntelPills();
+      runFetchTest();
+    }
+    if (INTEL_DATA.length === 0) {
+      loadIntel();
+    }
+  }
+}
+
+// ── INTEL STATE ──────────────────────────────────────────────────────────
+var INTEL_LOADED = false;
+var INTEL_CAT = 'all';
+var INTEL_COMP = 'all';
+var INTEL_DATA = [];
+var INTEL_OFFSET = 0;
+var INTEL_PAGE = 20;
+
+// rss2json.com converts RSS → JSON with no CORS issues
+// Proxy chain - tries each in order until one works
+var PROXIES = [
+  function(url) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url); },
+  function(url) { return 'https://corsproxy.io/?url=' + encodeURIComponent(url); },
+  function(url) { return 'https://thingproxy.freeboard.io/fetch/' + url; }
+];
+
+var COMPETITOR_FEEDS = [
+  {
+    company: 'Cloudflare', color: '#f6821f',
+    feeds: [
+      { url: 'https://blog.cloudflare.com/rss/',                    label: 'Cloudflare Blog'      },
+      { url: 'https://blog.cloudflare.com/tag/dns/rss/',            label: 'Cloudflare DNS Blog'  }
+    ]
+  },
+  {
+    company: 'Akamai', color: '#009bde',
+    feeds: [
+      { url: 'https://www.akamai.com/blog/rss',                     label: 'Akamai Blog'          }
+    ]
+  },
+  {
+    company: 'Fastly', color: '#ff282d',
+    feeds: [
+      { url: 'https://www.fastly.com/blog/feed',                    label: 'Fastly Blog'          },
+      { url: 'https://developer.fastly.com/changes/feed',           label: 'Fastly Changelog'     }
+    ]
+  },
+  {
+    company: 'AWS Route 53', color: '#ff9900',
+    feeds: [
+      { url: 'https://aws.amazon.com/blogs/networking-and-content-delivery/feed/', label: 'AWS Networking' },
+      { url: 'https://aws.amazon.com/new/feed/',                    label: 'AWS Whats New'        }
+    ]
+  },
+  {
+    company: 'Google Cloud DNS', color: '#4285f4',
+    feeds: [
+      { url: 'https://cloudblog.withgoogle.com/rss/',               label: 'Google Cloud Blog'    },
+      { url: 'https://cloud.google.com/feeds/cloud-dns-release-notes.xml', label: 'Cloud DNS Releases' }
+    ]
+  },
+  {
+    company: 'Azure DNS', color: '#0078d4',
+    feeds: [
+      { url: 'https://azurecomcdn.azureedge.net/en-us/updates/feed/', label: 'Azure Updates'       },
+      { url: 'https://techcommunity.microsoft.com/gxcuf89792/rss/board?board.id=AzureNetworkingBlog', label: 'Azure Networking' }
+    ]
+  },
+  {
+    company: 'NS1', color: '#65a30d',
+    feeds: [
+      { url: 'https://ns1.com/blog/rss',                            label: 'NS1 Blog'             }
+    ]
+  }
+];
+
+var INTEL_TYPE_CONFIG = {
+  launch:  { label: 'Launch',  icon: '&#9670;', color: 'var(--lime)',   bg: 'rgba(101,163,13,.1)'  },
+  pricing: { label: 'Pricing', icon: '$',        color: 'var(--amber)',  bg: 'rgba(217,119,6,.1)'   },
+  blog:    { label: 'Blog',    icon: '&#9654;',  color: 'var(--teal)',   bg: 'rgba(8,145,178,.1)'   },
+  news:    { label: 'News',    icon: '&#9632;',  color: 'var(--purple)', bg: 'rgba(124,58,237,.1)'  }
+};
+
+function classifyIntel(title, text) {
+  var t = (title + ' ' + text).toLowerCase();
+  if (/pric|plan|tier|cost|paid|enterprise|billing|package|free trial|per month/.test(t)) return 'pricing';
+  if (/launch|release|announc|new feature|introduc|general availab|beta|now available|rolling out|changelog|update/.test(t)) return 'launch';
+  if (/blog|guide|tutorial|how.to|deep.dive|case study|whitepaper|webinar|best practice/.test(t)) return 'blog';
+  return 'news';
+}
+
+function parseRSSText(text, company, label) {
+  try {
+    var xml = new DOMParser().parseFromString(text, 'text/xml');
+    // Check for parse error
+    if (xml.querySelector('parsererror')) return [];
+    var items = Array.from(xml.querySelectorAll('item, entry'));
+    if (!items.length) return [];
+    return items.slice(0, 20).map(function(item) {
+      var title = (item.querySelector('title') || {}).textContent || '';
+      // description can be CDATA - get textContent
+      var descEl = item.querySelector('description') || item.querySelector('summary') || item.querySelector('content');
+      var desc = descEl ? descEl.textContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      var linkEl = item.querySelector('link');
+      var link = linkEl ? (linkEl.textContent || linkEl.getAttribute('href') || '') : '';
+      link = link.trim();
+      var dateEl = item.querySelector('pubDate') || item.querySelector('published') || item.querySelector('updated');
+      var dateStr = dateEl ? dateEl.textContent : '';
+      title = title.trim();
+      if (!title || title.length < 5) return null;
+      return {
+        id: 'intel_' + Math.random().toString(36).slice(2),
+        company: company, type: classifyIntel(title, desc),
+        title: title, summary: desc,
+        date: safeDate(dateStr),
+        url: link || '#',
+        source: label
+      };
+    }).filter(Boolean);
+  } catch(e) { return []; }
+}
+
+async function fetchWithProxy(url, proxyIdx) {
+  if (proxyIdx >= PROXIES.length) return null;
+  try {
+    var proxyUrl = PROXIES[proxyIdx](url);
+    var res = await fetch(proxyUrl);
+    if (!res.ok) return fetchWithProxy(url, proxyIdx + 1);
+    var text = await res.text();
+    // Validate it looks like XML/RSS
+    if (text.indexOf('<') === -1) return fetchWithProxy(url, proxyIdx + 1);
+    return text;
+  } catch(e) {
+    return fetchWithProxy(url, proxyIdx + 1);
+  }
+}
+
+async function fetchFeed(company, feed) {
+  // Try direct fetch first (some feeds support CORS)
+  try {
+    var res = await fetch(feed.url);
+    if (res.ok) {
+      var text = await res.text();
+      if (text.indexOf('<item') !== -1 || text.indexOf('<entry') !== -1) {
+        return parseRSSText(text, company, feed.label);
+      }
+    }
+  } catch(e) { /* try proxy */ }
+
+  // Fallback through proxy chain
+  var text = await fetchWithProxy(feed.url, 0);
+  if (!text) return [];
+  return parseRSSText(text, company, feed.label);
+}
+
+async function fetchAllForCompany(company) {
+  var cfg = null;
+  for (var i = 0; i < COMPETITOR_FEEDS.length; i++) {
+    if (COMPETITOR_FEEDS[i].company === company) { cfg = COMPETITOR_FEEDS[i]; break; }
+  }
+  if (!cfg) return [];
+
+  var results = await Promise.all(
+    cfg.feeds.map(function(feed) {
+      return fetchFeed(company, feed).catch(function() { return []; });
+    })
+  );
+
+  var out = [];
+  results.forEach(function(arr) { out = out.concat(arr); });
+
+  // Deduplicate
+  var seen = {};
+  out = out.filter(function(item) {
+    var key = item.title.slice(0, 60).toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = 1;
+    return true;
+  });
+
+  out.sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
+  return out;
+}
+
+// ── INTEL UI ─────────────────────────────────────────────────────────────
+function initIntelPills() {
+  INTEL_LOADED = true;
+  var wrap = document.getElementById('intelPills');
+  if (!wrap) return;
+  var pillsHtml = '<button class="ic-pill active" data-comp="all">All Competitors</button>';
+  for (var i = 0; i < COMPETITOR_FEEDS.length; i++) {
+    var c = COMPETITOR_FEEDS[i];
+    pillsHtml += '<button class="ic-pill" data-comp="' + c.company + '">'
+      + '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + c.color + ';margin-right:6px;vertical-align:middle"></span>'
+      + c.company + '</button>';
+  }
+  wrap.innerHTML = pillsHtml;
+  wrap.querySelectorAll('.ic-pill').forEach(function(el) {
+    el.addEventListener('click', function() { setIntelComp(el.getAttribute('data-comp'), el); });
+  });
+}
+
+function setIntelComp(name, btn) {
+  INTEL_COMP = name;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.ic-pill').forEach(function(b) {
+    b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  loadIntel();
+}
+
+function setIntelCat(cat, btn) {
+  INTEL_CAT = cat;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.icat-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  renderIntel();
+}
+
+async function loadIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var companies = INTEL_COMP === 'all'
+    ? COMPETITOR_FEEDS.map(function(c) { return c.company; })
+    : [INTEL_COMP];
+
+  mainEl.innerHTML = '<div class="intel-loading"><div class="intel-spin"></div>Loading from competitor websites...</div>';
+
+  INTEL_DATA = [];
+  INTEL_OFFSET = 0;
+
+  var debugLines = [];
+
+  for (var ci = 0; ci < companies.length; ci++) {
+    var company = companies[ci];
+    var cfg = null;
+    for (var i = 0; i < COMPETITOR_FEEDS.length; i++) {
+      if (COMPETITOR_FEEDS[i].company === company) { cfg = COMPETITOR_FEEDS[i]; break; }
+    }
+    if (!cfg) continue;
+
+    for (var fi = 0; fi < cfg.feeds.length; fi++) {
+      var feed = cfg.feeds[fi];
+      var gotData = false;
+
+      // Try each proxy in sequence
+      var proxyUrls = [
+        'https://api.allorigins.win/raw?url=' + encodeURIComponent(feed.url),
+        'https://corsproxy.io/?url=' + encodeURIComponent(feed.url),
+        'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(feed.url)
+      ];
+
+      for (var pi = 0; pi < proxyUrls.length; pi++) {
+        try {
+          debugLines.push('Trying [' + company + '] ' + feed.label + ' via proxy ' + pi);
+          var response = await fetch(proxyUrls[pi]);
+          var text = await response.text();
+          debugLines.push('Got response: ' + text.length + ' chars, has items: ' + (text.indexOf('<item') > -1 || text.indexOf('<entry') > -1));
+
+          if (text.length > 100 && (text.indexOf('<item') > -1 || text.indexOf('<entry') > -1)) {
+            var items = parseRSSText(text, company, feed.label);
+            debugLines.push('Parsed ' + items.length + ' items');
+            if (items.length > 0) {
+              INTEL_DATA = INTEL_DATA.concat(items);
+              gotData = true;
+              break;
+            }
+          }
+        } catch(err) {
+          debugLines.push('Error on proxy ' + pi + ': ' + err.message);
+        }
+      }
+    }
+  }
+
+  INTEL_DATA.sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
+
+  if (INTEL_DATA.length === 0) {
+    mainEl.innerHTML = '<div style="background:#fff;border:1px solid #e8e5df;border-radius:10px;padding:20px 24px;font-family:DM Mono,monospace;font-size:11px;line-height:2;color:#4a4740;max-height:400px;overflow-y:auto">'
+      + '<div style="font-weight:700;color:#dc2626;margin-bottom:8px;font-size:13px">Debug Log — No data loaded</div>'
+      + debugLines.map(function(l) { return '<div style="border-bottom:1px solid #f5f4f0;padding:2px 0">' + l + '</div>'; }).join('')
+      + '</div>';
+    return;
+  }
+
+  renderIntel();
+}
+
+
+function renderIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var items = INTEL_DATA.slice();
+  if (INTEL_CAT !== 'all') items = items.filter(function(i) { return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i) { return i.company === INTEL_COMP; });
+
+  if (!items.length) {
+    mainEl.innerHTML = '<div class="intel-empty">No ' + (INTEL_CAT !== 'all' ? INTEL_CAT : '') + ' items found for ' + (INTEL_COMP !== 'all' ? INTEL_COMP : 'selected competitors') + '.</div>';
+    return;
+  }
+
+  // Stats
+  var counts = { launch: 0, pricing: 0, blog: 0, news: 0 };
+  items.forEach(function(i) { if (counts[i.type] !== undefined) counts[i.type]++; });
+
+  var statsHtml = '<div class="intel-stats">'
+    + '<div class="istat"><div class="istat-lbl">Total Signals</div><div class="istat-val" style="color:var(--accent)">' + items.length + '</div><div class="istat-sub">from ' + (INTEL_COMP === 'all' ? COMPETITOR_FEEDS.length + ' sources' : INTEL_COMP) + '</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Launches</div><div class="istat-val" style="color:var(--lime)">'   + counts.launch  + '</div><div class="istat-sub">product updates</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Pricing</div><div class="istat-val" style="color:var(--amber)">'   + counts.pricing + '</div><div class="istat-sub">plan changes</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Blog Posts</div><div class="istat-val" style="color:var(--teal)">' + counts.blog    + '</div><div class="istat-sub">published</div></div>'
+    + '<div class="istat"><div class="istat-lbl">News</div><div class="istat-val" style="color:var(--purple)">'     + counts.news    + '</div><div class="istat-sub">press items</div></div>'
+    + '</div>';
+
+  // Cards
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+
+  function fmtD(d) {
+    try {
+      var diff = Date.now() - d.getTime();
+      if (diff < 3600000)   return Math.round(diff / 60000)   + 'm ago';
+      if (diff < 86400000)  return Math.round(diff / 3600000) + 'h ago';
+      if (diff < 2592000000) return Math.round(diff / 86400000) + 'd ago';
+      return d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch(e) { return 'recent'; }
+  }
+
+  var cardsHtml = '';
+  for (var i = 0; i < slice.length; i++) {
+    var item = slice[i];
+    var tc = INTEL_TYPE_CONFIG[item.type] || INTEL_TYPE_CONFIG.news;
+    var compCfg = null;
+    for (var j = 0; j < COMPETITOR_FEEDS.length; j++) {
+      if (COMPETITOR_FEEDS[j].company === item.company) { compCfg = COMPETITOR_FEEDS[j]; break; }
+    }
+    var compColor = compCfg ? compCfg.color : 'var(--accent)';
+
+    cardsHtml += '<div class="icard" style="animation:fadeUp .25s ease ' + (i * 0.02) + 's both">'
+      + '<div class="icard-icon" style="background:' + tc.bg + ';color:' + tc.color + '">' + tc.icon + '</div>'
+      + '<div class="icard-body">'
+      + '<div class="icard-meta">'
+      + '<span class="icard-comp" style="color:' + compColor + '">' + item.company + '</span>'
+      + '<span class="icard-type ' + item.type + '">' + tc.label + '</span>'
+      + '<span class="icard-source">via ' + item.source + '</span>'
+      + '<span class="icard-date">' + fmtD(item.date) + '</span>'
+      + '</div>'
+      + '<div class="icard-title">' + safeText(item.title, 140) + '</div>'
+      + (item.summary ? '<div class="icard-summary">' + item.summary + '</div>' : '')
+      + (item.url && item.url !== '#' ? '<a class="icard-link" href="' + item.url + '" target="_blank" rel="noopener">Read on ' + item.source + ' &rarr;</a>' : '')
+      + '</div></div>';
+  }
+
+  var hasMore = INTEL_OFFSET < items.length;
+  mainEl.innerHTML = statsHtml + cardsHtml
+    + (hasMore ? '<button class="intel-load-btn" onclick="loadMoreIntel()">Load ' + Math.min(INTEL_PAGE, items.length - INTEL_OFFSET) + ' more &darr;</button>' : '');
+}
+
+function loadMoreIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+  var items = INTEL_DATA.slice();
+  if (INTEL_CAT !== 'all') items = items.filter(function(i) { return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i) { return i.company === INTEL_COMP; });
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+  renderIntel();
+}
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-'+name).classList.add('active');
+  var btns = document.querySelectorAll('.tab-btn');
+  for (var i=0;i<btns.length;i++) {
+    if ((name==='signal'&&i===0)||(name==='intel'&&i===1)) btns[i].classList.add('active');
+  }
+  // Body class for CSS context
+  document.body.className = 'tab-' + name;
+  // Init intel tab on first visit and auto-load all competitors
+  if (name==='intel') {
+    if (!INTEL_LOADED) {
+      initIntelPills();
+      runFetchTest();
+    }
+    if (INTEL_DATA.length === 0) {
+      loadIntel();
+    }
+  }
+}
+
+// ── INTEL STATE ──────────────────────────────────────────────────────────
+var INTEL_LOADED = false;
+var INTEL_CAT = 'all';
+var INTEL_COMP = 'all';
+var INTEL_DATA = [];
+var INTEL_OFFSET = 0;
+var INTEL_PAGE = 15;
+
+// Direct source URLs for each competitor
+var COMPETITOR_SOURCES = {
+  'Cloudflare': {
+    color: '#f6821f',
+    sources: [
+      { url: 'https://blog.cloudflare.com/rss/', type: 'rss', label: 'Cloudflare Blog' },
+      { url: 'https://www.cloudflare.com/forstartups/', type: 'html', label: 'Cloudflare News' }
+    ]
+  },
+  'Akamai': {
+    color: '#009bde',
+    sources: [
+      { url: 'https://www.akamai.com/blog/rss', type: 'rss', label: 'Akamai Blog' },
+      { url: 'https://www.akamai.com/newsroom', type: 'html', label: 'Akamai Newsroom' }
+    ]
+  },
+  'Fastly': {
+    color: '#ff282d',
+    sources: [
+      { url: 'https://www.fastly.com/blog/feed', type: 'rss', label: 'Fastly Blog' },
+      { url: 'https://www.fastly.com/blog/', type: 'html', label: 'Fastly Updates' }
+    ]
+  },
+  'AWS Route 53': {
+    color: '#ff9900',
+    sources: [
+      { url: 'https://aws.amazon.com/blogs/networking-and-content-delivery/feed/', type: 'rss', label: 'AWS Networking Blog' },
+      { url: 'https://aws.amazon.com/about-aws/whats-new/networking_and_content_delivery/feed/', type: 'rss', label: "AWS Whats New" }
+    ]
+  },
+  'Google Cloud DNS': {
+    color: '#4285f4',
+    sources: [
+      { url: 'https://cloudblog.withgoogle.com/rss/', type: 'rss', label: 'Google Cloud Blog' },
+      { url: 'https://cloud.google.com/feeds/cloud-dns-release-notes.xml', type: 'rss', label: 'Cloud DNS Release Notes' }
+    ]
+  },
+  'Azure DNS': {
+    color: '#0078d4',
+    sources: [
+      { url: 'https://techcommunity.microsoft.com/gxcuf89792/rss/board?board.id=AzureNetworkingBlog', type: 'rss', label: 'Azure Networking Blog' },
+      { url: 'https://azure.microsoft.com/en-us/updates/feed/?category=networking', type: 'rss', label: 'Azure Updates' }
+    ]
+  },
+  'NS1': {
+    color: '#b8f04a',
+    sources: [
+      { url: 'https://ns1.com/blog/rss', type: 'rss', label: 'NS1 Blog' },
+      { url: 'https://ns1.com/blog', type: 'html', label: 'NS1 Updates' }
+    ]
+  }
+};
+
+var INTEL_TYPE_CONFIG = {
+  launch:  { label: 'Launch',  icon: '&#9670;', color: 'var(--lime)',   bg: 'rgba(101,163,13,.1)'  },
+  pricing: { label: 'Pricing', icon: '$',        color: 'var(--amber)',  bg: 'rgba(217,119,6,.1)'   },
+  blog:    { label: 'Blog',    icon: '&#9654;',  color: 'var(--teal)',   bg: 'rgba(8,145,178,.1)'   },
+  news:    { label: 'News',    icon: '&#9632;',  color: 'var(--purple)', bg: 'rgba(124,58,237,.1)'  }
+};
+
+function classifyIntel(title, text, url) {
+  var t = (title + ' ' + text + ' ' + url).toLowerCase();
+  if (/pric|plan|tier|cost|paid|enterprise|billing|package|free trial|per month|per year/.test(t)) return 'pricing';
+  if (/launch|release|announc|new feature|introduc|general availab|ga|beta|ship|v[0-9]+\.[0-9]+|changelog|update|now available|rolling out/.test(t)) return 'launch';
+  if (/blog|guide|tutorial|how.to|deep.dive|case study|whitepaper|webinar|best practice|explainer/.test(t)) return 'blog';
+  return 'news';
+}
+
+function parseRSS(text, company, sourceLabel) {
+  try {
+    var xml = new DOMParser().parseFromString(text, 'text/xml');
+    var items = xml.querySelectorAll('item, entry');
+    var out = [];
+    for (var i = 0; i < Math.min(items.length, 20); i++) {
+      var item = items[i];
+      var title = safeText(
+        (item.querySelector('title') || {}).textContent || ''
+      );
+      var desc = safeText(
+        ((item.querySelector('description, summary, content') || {}).textContent || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+        300
+      );
+      var link = (item.querySelector('link') || {}).textContent
+        || (item.querySelector('link') || {}).getAttribute && (item.querySelector('link') || {}).getAttribute('href')
+        || '';
+      var pubDate = (item.querySelector('pubDate, published, updated') || {}).textContent || '';
+      if (!title || title.length < 5) continue;
+      out.push({
+        id: 'intel_' + company + '_' + i + '_' + Math.random().toString(36).slice(2),
+        company: company,
+        type: classifyIntel(title, desc, link),
+        title: title,
+        summary: desc,
+        date: safeDate(pubDate),
+        url: link.trim() || '#',
+        source: sourceLabel
+      });
+    }
+    return out;
+  } catch(e) { return []; }
+}
+
+function parseHTML(text, company, sourceLabel, baseUrl) {
+  try {
+    var doc = new DOMParser().parseFromString(text, 'text/html');
+    var out = [];
+    // Try common blog/news article selectors
+    var selectors = ['article', '.post', '.blog-post', '.card', '.news-item', '.entry', 'h2 a', 'h3 a'];
+    var articles = [];
+    for (var s = 0; s < selectors.length; s++) {
+      articles = doc.querySelectorAll(selectors[s]);
+      if (articles.length >= 3) break;
+    }
+    for (var i = 0; i < Math.min(articles.length, 15); i++) {
+      var el = articles[i];
+      var titleEl = el.querySelector('h1,h2,h3,h4') || (el.tagName === 'A' ? el : null);
+      var title = safeText((titleEl || {}).textContent || el.textContent || '', 150);
+      var desc = safeText((el.querySelector('p') || {}).textContent || '', 300);
+      var linkEl = el.querySelector('a') || (el.tagName === 'A' ? el : null);
+      var href = (linkEl || {}).getAttribute && (linkEl || {}).getAttribute('href') || '';
+      if (href && !href.startsWith('http')) href = baseUrl + href;
+      var dateEl = el.querySelector('time, .date, .published');
+      var dateStr = (dateEl || {}).getAttribute && ((dateEl || {}).getAttribute('datetime') || (dateEl || {}).textContent) || '';
+      if (!title || title.length < 10) continue;
+      out.push({
+        id: 'intel_html_' + company + '_' + i,
+        company: company,
+        type: classifyIntel(title, desc, href),
+        title: title,
+        summary: desc,
+        date: safeDate(dateStr),
+        url: href || baseUrl,
+        source: sourceLabel
+      });
+    }
+    return out;
+  } catch(e) { return []; }
+}
+
+async function fetchCompetitorSource(company, source) {
+  var proxyUrl = 'https://corsproxy.io/?url=' + encodeURIComponent(source.url);
+  try {
+    var res = await fetch(proxyUrl);
+    var text = await res.text();
+    if (source.type === 'rss') {
+      var items = parseRSS(text, company, source.label);
+      if (items.length > 0) return items;
+    }
+    // Try RSS parse on any response first, fall back to HTML
+    var rssAttempt = parseRSS(text, company, source.label);
+    if (rssAttempt.length > 0) return rssAttempt;
+    // Fallback: parse as HTML
+    var baseUrl = new URL(source.url).origin;
+    return parseHTML(text, company, source.label, baseUrl);
+  } catch(e) { return []; }
+}
+
+async function fetchAllForCompany(company) {
+  var cfg = COMPETITOR_SOURCES[company];
+  if (!cfg) return [];
+  var allResults = await Promise.all(
+    cfg.sources.map(function(src) {
+      return fetchCompetitorSource(company, src).catch(function(){ return []; });
+    })
+  );
+  var out = [];
+  allResults.forEach(function(arr){ out = out.concat(arr); });
+  // Deduplicate by title
+  var seen = {};
+  out = out.filter(function(item) {
+    var key = item.title.slice(0, 60).toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = 1;
+    return item.title.length > 10;
+  });
+  out.sort(function(a, b){ return (b.date || 0) - (a.date || 0); });
+  return out;
+}
+
+// ── INTEL UI ─────────────────────────────────────────────────────────────
+function initIntelPills() {
+  INTEL_LOADED = true;
+  var wrap = document.getElementById('intelPills');
+  if (!wrap) return;
+  var pillsHtml = '<button class="ic-pill active" data-comp="all">All Competitors</button>';
+  for (var i = 0; i < COMPANIES.length; i++) {
+    var c = COMPANIES[i];
+    pillsHtml += '<button class="ic-pill" data-comp="' + c.name + '">'
+      + '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + c.color + ';margin-right:5px;vertical-align:middle"></span>'
+      + c.name + '</button>';
+  }
+  wrap.innerHTML = pillsHtml;
+  var pillEls = wrap.querySelectorAll('.ic-pill');
+  for (var j = 0; j < pillEls.length; j++) {
+    (function(el) {
+      el.addEventListener('click', function() { setIntelComp(el.getAttribute('data-comp'), el); });
+    })(pillEls[j]);
+  }
+}
+
+function setIntelComp(name, btn) {
+  INTEL_COMP = name;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.ic-pill').forEach(function(b){
+    b.classList.remove('active');
+    b.style.borderColor = '';
+    b.style.color = '';
+  });
+  btn.classList.add('active');
+  loadIntel();
+}
+
+function setIntelCat(cat, btn) {
+  INTEL_CAT = cat;
+  INTEL_OFFSET = 0;
+  document.querySelectorAll('.icat-btn').forEach(function(b){ b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  renderIntel();
+}
+
+async function loadIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var companies = INTEL_COMP === 'all'
+    ? COMPANIES.map(function(c){ return c.name; })
+    : [INTEL_COMP];
+
+  mainEl.innerHTML = '<div class="intel-loading"><div class="intel-spin"></div>Fetching direct from '
+    + (INTEL_COMP === 'all' ? 'all competitor websites' : INTEL_COMP + ' website') + '...</div>';
+
+  INTEL_DATA = [];
+  INTEL_OFFSET = 0;
+
+  await Promise.all(companies.map(async function(name) {
+    var results = await fetchAllForCompany(name);
+    INTEL_DATA = INTEL_DATA.concat(results);
+  }));
+
+  INTEL_DATA.sort(function(a, b){ return (b.date || 0) - (a.date || 0); });
+  renderIntel();
+}
+
+function renderIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+
+  var items = INTEL_DATA;
+  if (INTEL_CAT !== 'all') items = items.filter(function(i){ return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i){ return i.company === INTEL_COMP; });
+
+  if (!items.length) {
+    mainEl.innerHTML = '<div class="intel-empty">No ' + (INTEL_CAT !== 'all' ? INTEL_CAT + ' items' : 'results') + ' found.<br>Try selecting a specific competitor or switching category.</div>';
+    return;
+  }
+
+  // Stats
+  var counts = { launch: 0, pricing: 0, blog: 0, news: 0 };
+  INTEL_DATA.forEach(function(i){ if (counts[i.type] !== undefined) counts[i.type]++; });
+
+  var statsHtml = '<div class="intel-stats">'
+    + '<div class="istat"><div class="istat-lbl">Total Signals</div><div class="istat-val" style="color:var(--accent)">' + items.length + '</div><div class="istat-sub">direct from source</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Launches</div><div class="istat-val" style="color:var(--lime)">' + counts.launch + '</div><div class="istat-sub">product updates</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Pricing</div><div class="istat-val" style="color:var(--amber)">' + counts.pricing + '</div><div class="istat-sub">plan changes</div></div>'
+    + '<div class="istat"><div class="istat-lbl">Blog Posts</div><div class="istat-val" style="color:var(--teal)">' + counts.blog + '</div><div class="istat-sub">content published</div></div>'
+    + '<div class="istat"><div class="istat-lbl">News</div><div class="istat-val" style="color:var(--purple)">' + counts.news + '</div><div class="istat-sub">press coverage</div></div>'
+    + '</div>';
+
+  // Paginate
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+
+  function fmtD(d) {
+    try {
+      var diff = Date.now() - d.getTime();
+      if (diff < 3600000) return Math.round(diff / 60000) + 'm ago';
+      if (diff < 86400000) return Math.round(diff / 3600000) + 'h ago';
+      if (diff < 604800000) return Math.round(diff / 86400000) + 'd ago';
+      return d.toLocaleDateString('en', {month: 'short', day: 'numeric', year: 'numeric'});
+    } catch(e) { return 'recent'; }
+  }
+
+  var cardsHtml = '';
+  for (var i = 0; i < slice.length; i++) {
+    var item = slice[i];
+    var tc = INTEL_TYPE_CONFIG[item.type] || INTEL_TYPE_CONFIG.news;
+    var comp = null;
+    for (var j = 0; j < COMPANIES.length; j++) { if (COMPANIES[j].name === item.company) { comp = COMPANIES[j]; break; } }
+    var compColor = comp ? comp.color : 'var(--accent)';
+    cardsHtml += '<div class="icard" style="animation:fadeUp .3s ease ' + (i * 0.03) + 's both">'
+      + '<div class="icard-icon" style="background:' + tc.bg + ';color:' + tc.color + '">' + tc.icon + '</div>'
+      + '<div class="icard-body">'
+      + '<div class="icard-meta">'
+      + '<span class="icard-comp" style="color:' + compColor + '">' + item.company + '</span>'
+      + '<span class="icard-type ' + item.type + '">' + tc.label + '</span>'
+      + '<span class="icard-source">via ' + item.source + '</span>'
+      + '<span class="icard-date">' + fmtD(item.date) + '</span>'
+      + '</div>'
+      + '<div class="icard-title">' + safeText(item.title, 120) + '</div>'
+      + (item.summary ? '<div class="icard-summary">' + item.summary + '</div>' : '')
+      + (item.url && item.url !== '#' ? '<a class="icard-link" href="' + item.url + '" target="_blank" rel="noopener">Read on ' + item.source + ' &rarr;</a>' : '')
+      + '</div></div>';
+  }
+
+  var hasMore = INTEL_OFFSET < items.length;
+  mainEl.innerHTML = statsHtml + cardsHtml
+    + (hasMore ? '<button class="intel-load-btn" onclick="loadMoreIntel()">Load ' + Math.min(INTEL_PAGE, items.length - INTEL_OFFSET) + ' more &darr;</button>' : '');
+}
+
+function loadMoreIntel() {
+  var mainEl = document.getElementById('intelMain');
+  if (!mainEl) return;
+  var items = INTEL_DATA;
+  if (INTEL_CAT !== 'all') items = items.filter(function(i){ return i.type === INTEL_CAT; });
+  if (INTEL_COMP !== 'all') items = items.filter(function(i){ return i.company === INTEL_COMP; });
+  var slice = items.slice(0, INTEL_OFFSET + INTEL_PAGE);
+  INTEL_OFFSET = slice.length;
+  // Just re-render fully - clean and simple
+  renderIntel();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initPills();
+  document.getElementById('akeyBtn').addEventListener('click', saveKey);
+  document.getElementById('akeyInput').addEventListener('keydown', function(e){ if(e.key==='Enter') saveKey(); });
+});
+</script>
+</body>
+</html>
